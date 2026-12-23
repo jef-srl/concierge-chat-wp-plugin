@@ -1,0 +1,27 @@
+# Concierge Chat, plugin WordPress
+
+Leggi prima `README.md`: spiega avvio, flusso, filtri e limiti della bozza.
+
+## Contesto
+
+- JEF sviluppa e pubblica il plugin. Aidapt sviluppa il backend. "Concierge Chat" è un nome provvisorio.
+- Il backend reale non esiste ancora: si lavora con `jef-srl/concierge-chat-api-mock`. Il contratto è il suo `openapi.yaml`. Se cambia la forma di una chiamata, aggiorna entrambi i repository.
+- Documentazione di progetto: pagina Quill "Descrizione del progetto", sotto "Plugin WordPress Aidapt".
+
+## Vincoli
+
+- PHP 8.0 e WordPress 6.2 come minimo. Nessuna dipendenza a runtime: lo zip per lo store usa l'autoloader in `concierge-chat.php`.
+- Il codice di licenza resta sul server. Nella pagina va solo la chiave pubblica.
+- Nel pannello non si nomina Aidapt. Il `readme.txt` invece deve dichiarare il servizio esterno.
+- Niente rendering né chiamate alle API durante il salvataggio di un post: passano da `SyncQueue`.
+- Un tipo di contenuto si invia solo dopo la conferma nel pannello (`Settings::is_eligible`).
+- Le pagine sono sempre incluse (`Settings::ALWAYS_ON`).
+- `$id` non va usato come variabile globale nei test: `setup_postdata()` la sovrascrive.
+
+## Controlli prima di un commit
+
+- `composer lint`
+- `WP_LOAD=/percorso/wp-load.php php tests/integration.php`, con il mock avviato
+
+Commit in formato Conventional Commits, in italiano, senza righe di attribuzione.
+Prima di aggiungere un pacchetto, verifica che la versione sia uscita da almeno un giorno; altrimenti chiedi conferma.

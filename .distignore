@@ -2,6 +2,7 @@
 .git
 .gitignore
 .wp-env.json
+CLAUDE.md
 README.md
 composer.json
 composer.lock

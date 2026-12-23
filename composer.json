@@ -1,5 +1,5 @@
 {
-	"name": "jef-srl/concierge-chat-wordpress",
+	"name": "jef-srl/concierge-chat-wp-plugin",
 	"description": "Plugin WordPress Concierge Chat",
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",

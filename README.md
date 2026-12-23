@@ -81,6 +81,10 @@ Per ora si invia solo la lingua principale. Ogni documento ha già un `translati
 4. `DocumentBuilder` unisce il contenuto renderizzato da `Renderer`, le tassonomie e i custom field scelti.
 5. `ApiClient` chiama Aidapt. Con errori temporanei la coda riprova dopo 1, 5, 25 e 125 minuti.
 
+Prima dell'invio `Html` toglie script, stili, file incorporati come `data:` e gli shortcode di plugin non più attivi. Nel testo semplice le celle delle tabelle sono separate da `|`.
+
+I campi ACF che collegano altri contenuti arrivano con nome e indirizzo invece dell'ID. I collegamenti a contenuti inesistenti, non pubblicati o protetti da password si omettono. Di un utente si invia solo il nome pubblico, e niente se coincide con il nome di accesso o è un'email. Le definizioni di ACF si leggono solo in `Acf`.
+
 Il rendering avviene come visitatore anonimo, quindi i contenuti riservati agli iscritti non finiscono nella knowledge. I post protetti da password sono esclusi.
 
 Insieme ai prompt, `SyncQueue` invia le definizioni delle tassonomie scelte. Ogni documento contiene poi i termini assegnati, con il percorso dalla radice.
@@ -109,6 +113,8 @@ Se il sito usa `DISABLE_WP_CRON`, gli invii partono con il cron di sistema.
 
 - Il rendering di Elementor è provato con la versione 4.4.4. Quello di WPBakery usa le sue API ma non è ancora stato provato con il plugin installato.
 - Lo stesso vale per il riconoscimento della lingua con WPML e Polylang.
-- Una modifica ai soli custom field, fatta senza salvare il post, non genera un invio. Lo stesso vale per un termine rinominato o spostato: se ne accorge l'invio differenziale.
+- Una modifica ai soli custom field, fatta senza salvare il post, non genera un invio. Lo stesso vale per un termine rinominato o spostato e per un contenuto collegato che cambia titolo o non è più pubblico: se ne accorge l'invio differenziale.
 - La sincronizzazione completa lavora per circa 20 secondi alla volta. Su siti grandi riprende alla visita successiva o con il cron di sistema.
+- Nel testo semplice una cella che occupa più righe compare solo nella prima. L'HTML conserva la struttura completa.
+- I campi ACF con immagini e file arrivano ancora come ID.
 - I testi del pannello sono in italiano. Per lo store conviene passare all'inglese e tradurli.

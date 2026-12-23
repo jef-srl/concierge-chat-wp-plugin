@@ -11,9 +11,14 @@
 // phpcs:disable
 
 use ConciergeChat\Account;
+use ConciergeChat\Acf;
+use ConciergeChat\Admin\SettingsPage;
 use ConciergeChat\ApiClient;
+use ConciergeChat\DocumentBuilder;
 use ConciergeChat\Evaluator;
 use ConciergeChat\FieldSampler;
+use ConciergeChat\Html;
+use ConciergeChat\Renderer;
 use ConciergeChat\Settings;
 use ConciergeChat\Syncer;
 use ConciergeChat\SyncQueue;
@@ -288,6 +293,94 @@ update_option( Settings::LICENSE, 'CONCIERGE-DEMO-EXPIRED' );
 check( 'con un\'altra licenza si riparte da zero', ! Syncer::is_synced( $course ) );
 check( 'con la licenza scaduta la chat non compare', '' === do_shortcode( '[concierge_chat]' ) );
 wp_delete_post( $course, true );
+SyncQueue::clear();
+
+/* Contenuti difficili: qui basta il documento, senza invio. */
+$text = static fn( string $html ): string => Html::text( $html );
+check( 'le celle di una tabella restano separate', "Categoria | Intero\nMusei | 9 €\n| 12 €" === $text( '<table><thead><tr><th>Categoria</th><th>Intero</th></tr></thead><tbody><tr><td><p>Musei</p></td> <td><p>9 €</p></td></tr><tr><td></td><td>12 €</td></tr></tbody></table>' ) );
+check( 'domanda e risposta stanno su righe diverse', "I bambini pagano?\nNo.\nSconti?\nSì." === $text( '<details><summary>I bambini pagano?</summary>No.</details><dl><dt>Sconti?</dt><dd>Sì.</dd></dl>' ) );
+check( 'didascalie, codice ed elenchi annidati vanno a capo', "Tariffe\nA\nx\ny\nLazio\nRoma" === $text( '<table><caption>Tariffe</caption><tr><td>A</td></tr></table><pre>x</pre>y<ul><li>Lazio<ul><li>Roma</li></ul></li></ul>' ) );
+
+$dirty = '<p>Prima</p><script type="module">var a = "<p>no</p>";</script><STYLE>p{}</STYLE><noscript>no</noscript><img alt="Mappa: data:oggi" data-lazy-src="data:image/png;base64,AAAA" src=\'data:image/svg+xml,%3Csvg%3E\'><img src="https://example.test/a.png"><p>Dopo</p>';
+check( 'script, stili e file incorporati spariscono, il resto no', '<p>Prima</p><img alt="Mappa: data:oggi"  ><img src="https://example.test/a.png"><p>Dopo</p>' === Html::clean( $dirty ) );
+check( 'gli shortcode orfani spariscono, il testo che racchiudono no', '<p>Testo</p> e Prenota' === Html::without_orphan_shortcodes( '[vc_row][galleria id=&#8221;5&#8243;]<p>Testo</p>[/vc_row] e [bottone url="x"]Prenota[/bottone]' ) );
+$legit = '<p title="[a_b]">[nota] [1] [e-mail] [sic] [caso di prova] [[altro_shortcode]] [gallery] <code>[altro_shortcode id="1"]</code></p>';
+check( 'le parentesi quadre legittime restano', $legit === Html::without_orphan_shortcodes( $legit ) );
+
+register_post_type( 'scheda', array( 'public' => true, 'label' => 'Schede' ) );
+register_post_type( 'interno', array( 'public' => false, 'label' => 'Interni' ) );
+$make = static fn( string $title, string $status = 'publish', array $more = array() ): int => wp_insert_post( $more + array( 'post_type' => 'scheda', 'post_status' => $status, 'post_title' => $title ) );
+$card = $make( 'Fiera', 'publish', array( 'post_content' => '<p>Testo</p><script>no()</script>[altro_shortcode]' ) );
+$made = array( $card, $make( 'Piazza & Tigli' ), $make( 'Segreta', 'draft' ), $make( 'Con password', 'publish', array( 'post_password' => 'x' ) ), $make( 'Solo nome', 'publish', array( 'post_type' => 'interno' ) ) );
+list( , $square, $draft, $locked, $inner ) = $made;
+$users = array();
+foreach ( array( 'Maria Prova', 'maria@example.test', 'login-prova' ) as $i => $display ) {
+	$login   = 2 === $i ? 'login-prova' : "prova-$i";
+	$users[] = username_exists( $login ) ?: wp_insert_user( array( 'user_login' => $login, 'user_pass' => wp_generate_password(), 'user_email' => "prova-$i@example.test", 'display_name' => $display ) );
+}
+update_post_meta( $card, 'avviso', '<b>Chiuso</b><script>no()</script>' );
+update_post_meta( $card, 'dati', array( 'n' => 4, 'html' => '<i>x</i><style>i{}</style>' ) );
+update_post_meta( $card, '_nascosto', 'x' );
+
+if ( function_exists( 'acf_add_local_field_group' ) ) {
+	$field = static fn( string $name, string $type, array $more = array() ): array => $more + array( 'key' => "field_prova_$name", 'name' => $name, 'label' => "Etichetta $name", 'type' => $type );
+	$group = static fn( string $name, array $location, array $fields ) => acf_add_local_field_group( array( 'key' => "group_prova_$name", 'title' => $name, 'location' => $location, 'fields' => $fields ) );
+	$is    = static fn( string $type, string $operator = '==' ): array => array( 'param' => 'post_type', 'operator' => $operator, 'value' => $type );
+	$group(
+		'scheda',
+		array( array( $is( 'scheda' ), array( 'param' => 'post_status', 'operator' => '==', 'value' => 'draft' ) ) ),
+		array(
+			$field( 'luogo', 'post_object' ),
+			$field( 'vicini', 'relationship' ),
+			$field( 'rotto', 'post_object' ),
+			$field( 'bozza', 'post_object' ),
+			$field( 'pagina', 'page_link', array( 'multiple' => 1 ) ),
+			$field( 'argomento', 'taxonomy', array( 'taxonomy' => 'livello' ) ),
+			$field( 'referenti', 'user', array( 'multiple' => 1 ) ),
+			$field( 'posti', 'number' ),
+			$field( 'scheda_tab', 'tab' ),
+			$field( 'sede', 'group', array( 'sub_fields' => array( $field( 'citta', 'text' ), $field( 'vicino', 'post_object' ) ) ) ),
+		)
+	);
+	$group( 'altro', array( array( $is( 'scheda', '!=' ) ) ), array( $field( 'estraneo', 'text' ) ) );
+	$group( 'opzioni', array( array( array( 'param' => 'user_form', 'operator' => '==', 'value' => 'all' ) ) ), array( $field( 'profilo', 'text' ) ) );
+
+	$values = array( 'luogo' => $square, 'vicini' => array( $square, $draft, $locked, $inner, 999999 ), 'rotto' => 999999, 'bozza' => $draft, 'pagina' => array( $square, home_url( '/archivio/' ) ), 'argomento' => $base, 'referenti' => $users, 'posti' => $square, 'sede' => array( 'field_prova_citta' => 'Roma', 'field_prova_vicino' => $square ) );
+	foreach ( $values as $name => $value ) {
+		update_field( "field_prova_$name", $value, $card );
+	}
+	$defined = array_keys( Acf::labels( 'scheda' ) );
+	check( 'si propongono i campi ACF del tipo, anche mai compilati', array( 'luogo', 'vicini', 'rotto', 'bozza', 'pagina', 'argomento', 'referenti', 'posti', 'sede_citta', 'sede_vicino' ) === $defined && isset( Acf::labels( 'corso' )['estraneo'] ) && ! isset( Acf::labels( 'corso' )['profilo'] ) );
+
+	update_option( Settings::KNOWLEDGE, array( 'scheda' => array( 'prompt' => '', 'statuses' => array( 'publish' ), 'taxonomies' => array(), 'fields' => array_merge( $defined, array( 'avviso', 'dati' ) ), 'prefixes' => array() ) ) );
+	$doc    = ( new DocumentBuilder( new Renderer() ) )->build( get_post( $card ) );
+	$fields = (array) $doc['fields'];
+	$link   = array( 'name' => 'Piazza & Tigli', 'url' => get_permalink( $square ) );
+	check( 'un campo collegato porta nome e indirizzo, anche dentro un gruppo', $link === $fields['luogo'] && $link === $fields['sede_vicino'] );
+	check( 'bozze, password e contenuti inesistenti non trapelano', array( $link, array( 'name' => 'Solo nome' ) ) === $fields['vicini'] && ! isset( $fields['rotto'] ) && ! isset( $fields['bozza'] ) );
+	check( 'anche pagine e termini collegati sono leggibili', array( $link, array( 'name' => home_url( '/archivio/' ), 'url' => home_url( '/archivio/' ) ) ) === $fields['pagina'] && 'Base' === $fields['argomento']['name'] );
+	check( 'di un utente si invia solo il nome pubblico', array( array( 'name' => 'Maria Prova' ) ) === $fields['referenti'] );
+	check( 'gli altri campi ACF restano come sono', (string) $square === $fields['posti'] );
+	check( 'contenuto e campi arrivano senza codice', str_contains( $doc['content']['html'], '<p>Testo</p>' ) && ! preg_match( '/script|\[/', $doc['content']['html'] ) && '<b>Chiuso</b>' === $fields['avviso'] && array( 'n' => 4, 'html' => '<i>x</i>' ) === $fields['dati'] );
+
+	require_once ABSPATH . 'wp-admin/includes/admin.php';
+	wp_set_current_user( (int) get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0] );
+	add_filter( 'concierge_chat_available_types', static fn( array $types ): array => array_intersect_key( $types, array( 'scheda' => 1 ) ) );
+	delete_post_meta( $card, 'posti' );
+	ob_start();
+	( new SettingsPage( new Account( new ApiClient() ), new FieldSampler() ) )->page();
+	$panel = ob_get_clean();
+	check( 'il pannello propone i campi mai compilati, con la loro etichetta', str_contains( $panel, 'posti: Etichetta posti</label>' ) );
+	check( 'il pannello avvisa e separa i campi nascosti', str_contains( $panel, 'Non includere note interne' ) && strpos( $panel, 'value="_nascosto"' ) > strpos( $panel, 'Campi nascosti (1)' ) );
+} else {
+	echo "--   ACF non attivo: prova saltata\n";
+}
+foreach ( $made as $one ) {
+	wp_delete_post( $one, true );
+}
+require_once ABSPATH . 'wp-admin/includes/user.php';
+array_map( 'wp_delete_user', $users );
+delete_option( Settings::KNOWLEDGE );
 SyncQueue::clear();
 
 echo $failures ? "\n$failures prove fallite\n" : "\nTutte le prove superate\n";

@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 /** Trova i campi davvero compilati leggendo un campione di post recenti. */
 final class FieldSampler {
 
-	private const SAMPLE_SIZE = 50;
+	public const SAMPLE_SIZE = 50;
 
 	/**
 	 * Campi compilati nel campione.

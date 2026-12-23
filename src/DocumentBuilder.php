@@ -41,14 +41,14 @@ final class DocumentBuilder {
 			'language'          => Language::of( $post ),
 			'translation_group' => Language::group( $post ),
 			'url'               => (string) get_permalink( $post ),
-			'title'             => self::plain( $post->post_title ),
+			'title'             => Html::plain( $post->post_title ),
 			'name'              => $post->post_name,
-			'excerpt'           => self::plain( $post->post_excerpt ),
+			'excerpt'           => Html::plain( $post->post_excerpt ),
 			'published_at'      => self::date( $post->post_date_gmt ),
 			'modified_at'       => self::date( $post->post_modified_gmt ),
 			'content'           => array(
 				'html' => $html,
-				'text' => self::text( $html ),
+				'text' => Html::text( $html ),
 			),
 			'taxonomies'        => $this->taxonomies( $post, $config['taxonomies'] ?? array() ),
 			// Oggetto anche da vuoto: in JSON un array PHP vuoto diventerebbe [].
@@ -86,7 +86,7 @@ final class DocumentBuilder {
 					static fn( \WP_Term $term ): array => array(
 						'id'     => $term->term_id,
 						'slug'   => $term->slug,
-						'name'   => self::plain( $term->name ),
+						'name'   => Html::plain( $term->name ),
 						'parent' => $term->parent ? $term->parent : null,
 						'path'   => self::path( $term ),
 					),
@@ -104,11 +104,11 @@ final class DocumentBuilder {
 	 * @return string[]
 	 */
 	private static function path( \WP_Term $term ): array {
-		$path = array( self::plain( $term->name ) );
+		$path = array( Html::plain( $term->name ) );
 		foreach ( get_ancestors( $term->term_id, $term->taxonomy, 'taxonomy' ) as $id ) {
 			$ancestor = get_term( $id, $term->taxonomy );
 			if ( $ancestor instanceof \WP_Term ) {
-				array_unshift( $path, self::plain( $ancestor->name ) );
+				array_unshift( $path, Html::plain( $ancestor->name ) );
 			}
 		}
 		return $path;
@@ -128,11 +128,28 @@ final class DocumentBuilder {
 			if ( ! FieldRules::matches( (string) $key, $names, $prefixes ) || FieldRules::is_internal( (string) $key, (string) $raw[0] ) ) {
 				continue;
 			}
-			$values         = get_post_meta( $post->ID, $key, false );
-			$fields[ $key ] = 1 === count( $values ) ? $values[0] : $values;
+			$values = get_post_meta( $post->ID, $key, false );
+			$value  = 1 === count( $values ) ? $values[0] : $values;
+			$value  = Acf::readable( (string) $key, $value, $post->ID );
+			if ( null !== $value ) {
+				$fields[ $key ] = self::clean( $value );
+			}
 		}
 		ksort( $fields );
 		return $fields;
+	}
+
+	/**
+	 * Pulisce l'HTML di un campo, anche dentro un array.
+	 *
+	 * @param mixed $value Valore.
+	 * @return mixed
+	 */
+	private static function clean( $value ) {
+		if ( is_array( $value ) ) {
+			return array_map( array( self::class, 'clean' ), $value );
+		}
+		return is_string( $value ) ? Html::clean( $value ) : $value;
 	}
 
 	/**
@@ -142,25 +159,5 @@ final class DocumentBuilder {
 	 */
 	private static function date( string $gmt ): ?string {
 		return '' === $gmt || str_starts_with( $gmt, '0000' ) ? null : str_replace( ' ', 'T', $gmt ) . 'Z';
-	}
-
-	/**
-	 * Testo senza tag ed entità.
-	 *
-	 * @param string $value Valore.
-	 */
-	private static function plain( string $value ): string {
-		return trim( html_entity_decode( wp_strip_all_tags( $value ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
-	}
-
-	/**
-	 * Testo semplice che conserva gli a capo tra i blocchi.
-	 *
-	 * @param string $html HTML renderizzato.
-	 */
-	private static function text( string $html ): string {
-		$html = preg_replace( '~<(?:br\s*/?|/(?:p|div|h[1-6]|li|tr|section|article|blockquote|figcaption))>~i', "$0\n", $html );
-		$text = self::plain( (string) $html );
-		return trim( (string) preg_replace( array( '/[ \t\x{00A0}]+/u', '/\s*\n\s*/u' ), array( ' ', "\n" ), $text ) );
 	}
 }

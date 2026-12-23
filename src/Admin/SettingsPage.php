@@ -8,6 +8,7 @@
 namespace ConciergeChat\Admin;
 
 use ConciergeChat\Account;
+use ConciergeChat\Acf;
 use ConciergeChat\Evaluator;
 use ConciergeChat\FieldRules;
 use ConciergeChat\FieldSampler;
@@ -315,8 +316,8 @@ final class SettingsPage {
 		$always   = Settings::ALWAYS_ON === $type->name;
 		$enabled  = $always || null !== $config;
 		$config   = wp_parse_args( (array) $config, array( 'prompt' => '', 'statuses' => array( 'publish' ), 'taxonomies' => array(), 'fields' => array(), 'prefixes' => array() ) );
-		$samples  = $this->sampler->sample( $type->name );
-		$prefixes = FieldRules::suggest_prefixes( array_keys( $samples ) );
+		$fields   = $this->fields( $type->name );
+		$prefixes = FieldRules::suggest_prefixes( array_keys( $fields ) );
 
 		echo '<h2 class="title" style="margin-top:0">';
 		printf( '<input type="hidden" name="%s[form]" value="1">', esc_attr( $name ) );
@@ -338,16 +339,42 @@ final class SettingsPage {
 		$taxonomies = wp_list_pluck( get_object_taxonomies( $type->name, 'objects' ), 'label' );
 		self::checkboxes( __( 'Tassonomie', 'concierge-chat' ), $name . '[taxonomies][]', $taxonomies, $config['taxonomies'] );
 
-		$fields = array();
-		foreach ( $samples as $key => $example ) {
-			$fields[ $key ] = $key . ' (' . wp_html_excerpt( $example, 40, '…' ) . ')';
+		$hidden = array_filter( $fields, static fn( $key ): bool => str_starts_with( (string) $key, '_' ), ARRAY_FILTER_USE_KEY );
+		self::checkboxes( __( 'Custom field per nome esatto', 'concierge-chat' ), $name . '[fields][]', array_diff_key( $fields, $hidden ), $config['fields'] );
+		echo '<p class="description">' . esc_html__( 'Attenzione: il chatbot può rivelare ai visitatori il valore di ogni campo che scegli, per nome o per prefisso. Non includere note interne o dati riservati.', 'concierge-chat' ) . '</p>';
+		/* translators: %d: numero di contenuti letti. */
+		echo '<p class="description">' . esc_html( sprintf( __( 'L\'elenco contiene i campi definiti con ACF e quelli compilati nei %d contenuti più recenti. Se ne manca uno, scrivilo qui sotto.', 'concierge-chat' ), FieldSampler::SAMPLE_SIZE ) ) . '</p>';
+		if ( $hidden ) {
+			$chosen = array_intersect( $config['fields'], array_map( 'strval', array_keys( $hidden ) ) );
+			/* translators: %d: numero di campi. */
+			printf( '<details%s><summary>%s</summary>', $chosen ? ' open' : '', esc_html( sprintf( __( 'Campi nascosti (%d)', 'concierge-chat' ), count( $hidden ) ) ) );
+			self::checkboxes( __( 'Il nome inizia con "_": di solito sono dati tecnici o riservati', 'concierge-chat' ), $name . '[fields][]', $hidden, $config['fields'] );
+			echo '</details>';
 		}
-		self::checkboxes( __( 'Custom field per nome esatto', 'concierge-chat' ), $name . '[fields][]', $fields, $config['fields'] );
 		self::textarea( $name . '[fields_extra]', __( 'Altri nomi, uno per riga', 'concierge-chat' ), array_diff( $config['fields'], array_map( 'strval', array_keys( $fields ) ) ) );
 
 		self::checkboxes( __( 'Custom field per prefisso', 'concierge-chat' ), $name . '[prefixes][]', array_combine( $prefixes, $prefixes ), $config['prefixes'] );
 		self::textarea( $name . '[prefixes_extra]', __( 'Altri prefissi, uno per riga', 'concierge-chat' ), array_diff( $config['prefixes'], $prefixes ) );
 		echo '</details>';
+	}
+
+	/**
+	 * Campi da proporre: quelli compilati di recente e quelli definiti con ACF.
+	 *
+	 * @param string $post_type Tipo di contenuto.
+	 * @return array<string, string> Descrizione per nome del campo.
+	 */
+	private function fields( string $post_type ): array {
+		$labels  = Acf::labels( $post_type );
+		$samples = $this->sampler->sample( $post_type );
+		$fields  = array();
+		foreach ( array_keys( $samples + $labels ) as $key ) {
+			$fields[ $key ] = $key
+				. ( empty( $labels[ $key ] ) ? '' : ': ' . $labels[ $key ] )
+				. ( isset( $samples[ $key ] ) ? ' (' . wp_html_excerpt( $samples[ $key ], 40, '…' ) . ')' : '' );
+		}
+		ksort( $fields );
+		return $fields;
 	}
 
 	/** Scheda Risposte. */

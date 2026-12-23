@@ -41,7 +41,7 @@ final class Renderer {
 			$GLOBALS['post'] = $post;
 			setup_postdata( $post );
 
-			$html = $this->content( $post );
+			$html = Html::without_orphan_shortcodes( Html::clean( $this->content( $post ) ) );
 			/**
 			 * Filtra l'HTML prima dell'invio, per esempio per aggiungere parti gestite dal tema.
 			 *

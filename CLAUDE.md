@@ -21,7 +21,7 @@ Leggi prima `README.md`: spiega avvio, flusso, filtri e limiti della bozza.
 ## Controlli prima di un commit
 
 - `composer lint`
-- `WP_LOAD=/percorso/wp-load.php php tests/integration.php`, con il mock avviato
+- `docker compose -f demo/compose.yaml run --rm test`
 
 Commit in formato Conventional Commits, in italiano, senza righe di attribuzione.
 Prima di aggiungere un pacchetto, verifica che la versione sia uscita da almeno un giorno; altrimenti chiedi conferma.

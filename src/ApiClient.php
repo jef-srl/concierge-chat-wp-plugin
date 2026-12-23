@@ -28,12 +28,21 @@ final class ApiClient {
 	}
 
 	/**
-	 * Stato della licenza, scadenza, utilizzo e dati del widget.
+	 * Stato della licenza, scadenza, funzioni attive e utilizzo.
 	 *
 	 * @return array<string, mixed>|\WP_Error
 	 */
 	public function license() {
 		return $this->request( 'GET', '/v1/license' );
+	}
+
+	/**
+	 * Quantità e peso di ciò che è nella knowledge.
+	 *
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function stats() {
+		return $this->request( 'GET', '/v1/stats' );
 	}
 
 	/**
@@ -64,6 +73,16 @@ final class ApiClient {
 	 */
 	public function put_config( array $config ) {
 		return $this->request( 'PUT', '/v1/config', $config );
+	}
+
+	/**
+	 * Definisce le tassonomie usate nei documenti.
+	 *
+	 * @param array<int, array<string, mixed>> $taxonomies Definizioni.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function put_taxonomies( array $taxonomies ) {
+		return $this->request( 'PUT', '/v1/taxonomies', array( 'taxonomies' => $taxonomies ) );
 	}
 
 	/**

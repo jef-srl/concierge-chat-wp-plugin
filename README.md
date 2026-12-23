@@ -6,8 +6,32 @@ Prima bozza: il backend reale non esiste ancora, si sviluppa con [concierge-chat
 
 ## Avvio in locale
 
-1. Avvia il mock: `HOST=0.0.0.0 npm start` nel suo repository.
-2. Avvia WordPress con `npx @wordpress/env start` (serve Docker). In un'installazione esistente aggiungi a `wp-config.php`:
+### Demo pronta all'uso
+
+Serve solo Docker. Clona questo repository e `concierge-chat-api-mock` nella stessa cartella, poi da qui:
+
+```bash
+docker compose -f demo/compose.yaml up
+```
+
+Il primo avvio richiede qualche minuto. Quando compare "Demo pronta" apri:
+
+- il sito: <http://localhost:8888>
+- il pannello: <http://localhost:8888/wp-admin/admin.php?page=concierge-chat>, con utente `admin` e password `admin`
+
+La demo è il sito di una scuola inventata, con corsi e campi ACF, pagine Elementor, articoli e la chat in home. Licenza e impostazioni ci sono già: nel pannello premi **Conferma e invia tutto** e poi fai una domanda alla chat, per esempio "calce".
+
+| Comando | Effetto |
+|---|---|
+| `docker compose -f demo/compose.yaml stop` | Ferma la demo e conserva i dati |
+| `docker compose -f demo/compose.yaml down -v` | Cancella tutto: al prossimo avvio si riparte da zero |
+
+Usa le porte 8888 e 8787, aperte solo sul proprio computer. Se il mock è in un'altra cartella, indicala con la variabile `MOCK_DIR`.
+
+### WordPress esistente
+
+1. Avvia il mock: `npm start` nel suo repository.
+2. Aggiungi a `wp-config.php`:
 
    ```php
    define( 'WP_ENVIRONMENT_TYPE', 'local' );
@@ -15,10 +39,8 @@ Prima bozza: il backend reale non esiste ancora, si sviluppa con [concierge-chat
    ```
 
 3. In **Concierge Chat → Licenza e shortcode** inserisci `CONCIERGE-DEMO-ACTIVE`.
-4. In **Knowledge** abilita i tipi di contenuto e salva. Dopo qualche secondo ricarica la pagina, leggi la valutazione e premi **Conferma e sincronizza**.
+4. In **Knowledge** abilita i tipi di contenuto e salva. Dopo qualche secondo ricarica la pagina, leggi test e stima e premi **Conferma e invia**.
 5. Inserisci `[concierge_chat]` in una pagina.
-
-Con `wp-env` il browser non raggiunge `host.docker.internal` su tutti i sistemi: se la chat non si carica, aggiungi quel nome al file hosts, puntandolo a `127.0.0.1`.
 
 ## Configurazione da wp-config.php
 
@@ -35,6 +57,18 @@ Quando si salva la knowledge, `Evaluator` manda ad Aidapt fino a tre esempi per 
 
 Aidapt misura gli esempi e il plugin proietta il peso su tutto il tipo, usando la lunghezza media dei post. I custom field molto diversi da un contenuto all'altro restano fuori dal calcolo. Il peso reale, dopo la sincronizzazione, è nella scheda **Abbonamento**.
 
+## Invio massivo
+
+Ogni tipo ha i suoi pulsanti; il riepilogo in fondo alla scheda li ripete per tutti i tipi insieme.
+
+| Pulsante | Effetto |
+|---|---|
+| **Ripeti il test** | Renderizza di nuovo gli esempi e aggiorna giudizio e stima |
+| **Invia nuovi e modificati** | Invio differenziale: rilegge tutti i contenuti e manda solo quelli mai inviati o cambiati |
+| **Reinvia tutti** | Manda tutto, anche ciò che non è cambiato |
+
+Per ogni post inviato `Syncer` salva l'impronta del documento, la data e l'eventuale errore. L'invio differenziale confronta le impronte, quindi si accorge anche di un campo aggiunto nel pannello o di uno shortcode che dà un risultato diverso. I conteggi del pannello usano invece la data di modifica del post, più veloce da leggere. Cambiando licenza le impronte si cancellano, perché la nuova knowledge è vuota.
+
 ## Lingue
 
 Per ora si invia solo la lingua principale. Ogni documento ha già un `translation_group`, l'ID del post nella lingua principale: quando arriveranno le traduzioni, ogni lingua sarà un documento a sé con lo stesso gruppo.
@@ -49,7 +83,9 @@ Per ora si invia solo la lingua principale. Ogni documento ha già un `translati
 
 Il rendering avviene come visitatore anonimo, quindi i contenuti riservati agli iscritti non finiscono nella knowledge. I post protetti da password sono esclusi.
 
-Il codice di licenza resta sul server. Nella pagina va solo la chiave pubblica che arriva da `GET /v1/license`.
+Insieme ai prompt, `SyncQueue` invia le definizioni delle tassonomie scelte. Ogni documento contiene poi i termini assegnati, con il percorso dalla radice.
+
+Il codice di licenza resta sul server. Nella pagina va solo la chiave pubblica. Oggi arriva dal mock in `GET /v1/license`, ma è una soluzione provvisoria: widget e chat pubblica li definisce Aidapt.
 
 Se il sito usa `DISABLE_WP_CRON`, gli invii partono con il cron di sistema.
 
@@ -66,12 +102,13 @@ Se il sito usa `DISABLE_WP_CRON`, gli invii partono con il cron di sistema.
 ## Controlli
 
 - `composer install && composer lint` applica gli standard di codice di WordPress.
-- `WP_LOAD=/percorso/wp-load.php php tests/integration.php` prova il plugin su un WordPress locale collegato al mock. Azzera le impostazioni del plugin.
+- `docker compose -f demo/compose.yaml run --rm test` esegue i test di integrazione su un sito separato dalla demo, con ACF ed Elementor attivi.
+- `WP_LOAD=/percorso/wp-load.php php tests/integration.php` prova il plugin su un WordPress locale collegato al mock. Azzera le impostazioni del plugin. La prova delle pagine Elementor parte solo se Elementor è attivo.
 
 ## Limiti della bozza
 
-- Il rendering di Elementor e WPBakery usa le loro API ma non è ancora stato provato con i plugin installati.
+- Il rendering di Elementor è provato con la versione 4.4.4. Quello di WPBakery usa le sue API ma non è ancora stato provato con il plugin installato.
 - Lo stesso vale per il riconoscimento della lingua con WPML e Polylang.
-- Una modifica ai soli custom field, fatta senza salvare il post, non genera un invio.
+- Una modifica ai soli custom field, fatta senza salvare il post, non genera un invio. Lo stesso vale per un termine rinominato o spostato: se ne accorge l'invio differenziale.
 - La sincronizzazione completa lavora per circa 20 secondi alla volta. Su siti grandi riprende alla visita successiva o con il cron di sistema.
 - I testi del pannello sono in italiano. Per lo store conviene passare all'inglese e tradurli.

@@ -88,12 +88,30 @@ final class DocumentBuilder {
 						'slug'   => $term->slug,
 						'name'   => self::plain( $term->name ),
 						'parent' => $term->parent ? $term->parent : null,
+						'path'   => self::path( $term ),
 					),
 					array_values( $terms )
 				),
 			);
 		}
 		return $taxonomies;
+	}
+
+	/**
+	 * Nomi dalla radice al termine: il termine padre può non essere assegnato al post.
+	 *
+	 * @param \WP_Term $term Termine.
+	 * @return string[]
+	 */
+	private static function path( \WP_Term $term ): array {
+		$path = array( self::plain( $term->name ) );
+		foreach ( get_ancestors( $term->term_id, $term->taxonomy, 'taxonomy' ) as $id ) {
+			$ancestor = get_term( $id, $term->taxonomy );
+			if ( $ancestor instanceof \WP_Term ) {
+				array_unshift( $path, self::plain( $ancestor->name ) );
+			}
+		}
+		return $path;
 	}
 
 	/**

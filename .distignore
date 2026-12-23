@@ -1,7 +1,7 @@
 .distignore
 .git
 .gitignore
-.wp-env.json
+demo
 CLAUDE.md
 README.md
 composer.json

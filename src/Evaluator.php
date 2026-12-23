@@ -31,9 +31,14 @@ final class Evaluator {
 		return (array) get_option( self::OPTION, array() );
 	}
 
-	/** Segna come in corso tutti i tipi scelti. */
-	public static function start(): void {
-		update_option( self::OPTION, array_fill_keys( array_keys( Settings::knowledge() ), array( 'state' => 'pending' ) ), false );
+	/**
+	 * Segna come in corso un tipo, o tutti quelli scelti.
+	 *
+	 * @param string $type Tipo di contenuto, vuoto per tutti.
+	 */
+	public static function start( string $type = '' ): void {
+		$pending = array( 'state' => 'pending' );
+		update_option( self::OPTION, '' === $type ? array_fill_keys( array_keys( Settings::knowledge() ), $pending ) : array( $type => $pending ) + self::results(), false );
 	}
 
 	/**
@@ -56,8 +61,9 @@ final class Evaluator {
 				}
 				$result = array( 'state' => 'error', 'message' => $result->get_error_message() );
 			}
-			$results[ $type ] = $result;
-			update_option( self::OPTION, $results, false );
+			// Il pannello può aver chiesto altri test nel frattempo.
+			wp_cache_delete( self::OPTION, 'options' );
+			update_option( self::OPTION, array( $type => $result ) + self::results(), false );
 		}
 		return $retry;
 	}
@@ -70,7 +76,7 @@ final class Evaluator {
 	 * @return array<string, mixed>|\WP_Error
 	 */
 	private function evaluate( string $type, array $config ) {
-		[ $posts, $total ] = $this->sample( $type, $config['statuses'] );
+		[ $posts, $total ] = $this->sample( $type );
 		if ( ! $posts ) {
 			return array( 'state' => 'empty' );
 		}
@@ -138,23 +144,15 @@ final class Evaluator {
 	 * Sceglie un post corto, uno medio e il più lungo, che è il più utile per capire
 	 * se i contenuti sono troppo grandi e quanto pesa ogni carattere in più.
 	 *
-	 * @param string   $type     Tipo di contenuto.
-	 * @param string[] $statuses Stati scelti.
+	 * @param string $type Tipo di contenuto.
 	 * @return array{0: \WP_Post[], 1: int} Post e totale dei contenuti.
 	 */
-	private function sample( string $type, array $statuses ): array {
+	private function sample( string $type ): array {
 		$by_length = static fn(): string => "LENGTH({$GLOBALS['wpdb']->posts}.post_content), {$GLOBALS['wpdb']->posts}.ID";
 		$query     = static fn( int $offset ): \WP_Query => new \WP_Query(
-			array(
-				'post_type'           => $type,
-				'post_status'         => $statuses,
-				'has_password'        => false,
-				'posts_per_page'      => 1,
-				'offset'              => $offset,
-				'ignore_sticky_posts' => true,
-				'suppress_filters'    => false,
-				// Letto da Polylang; WPML in background usa già la lingua principale.
-				'lang'                => Language::main(),
+			Settings::scope_query( $type ) + array(
+				'posts_per_page' => 1,
+				'offset'         => $offset,
 			)
 		);
 

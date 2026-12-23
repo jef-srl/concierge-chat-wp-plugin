@@ -73,7 +73,8 @@ final class Renderer {
 	 */
 	private function content( \WP_Post $post ): string {
 		if ( class_exists( '\Elementor\Plugin' ) && 'builder' === get_post_meta( $post->ID, '_elementor_edit_mode', true ) ) {
-			return (string) \Elementor\Plugin::$instance->frontend->get_builder_content_for_display( $post->ID );
+			// Non get_builder_content_for_display(): restituisce una stringa vuota per il post corrente.
+			return (string) \Elementor\Plugin::$instance->frontend->get_builder_content( $post->ID );
 		}
 		// In cron WPBakery non registra da solo i suoi shortcode.
 		if ( class_exists( '\WPBMap' ) && method_exists( '\WPBMap', 'addAllMappedShortcodes' ) ) {

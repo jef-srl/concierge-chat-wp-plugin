@@ -9,7 +9,7 @@ namespace ConciergeChat;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Conserva l'ultima risposta di GET /v1/license. */
+/** Conserva le ultime risposte di GET /v1/license e GET /v1/stats. */
 final class Account {
 
 	public const OPTION   = 'concierge_chat_account';
@@ -55,7 +55,12 @@ final class Account {
 	public function refresh(): array {
 		$result = $this->client->license();
 		$failed = is_wp_error( $result );
-		$state  = array(
+		if ( ! $failed ) {
+			// Le statistiche sono solo informative: se mancano, lo stato della licenza resta valido.
+			$stats               = $this->client->stats();
+			$result['knowledge'] = is_wp_error( $stats ) ? array() : $stats;
+		}
+		$state = array(
 			// Un errore temporaneo non deve spegnere la chat nelle pagine pubbliche.
 			'data'       => $failed ? ( ApiClient::is_retryable( $result ) ? $this->stored()['data'] : array() ) : $result,
 			'error'      => $failed ? $result->get_error_message() : '',

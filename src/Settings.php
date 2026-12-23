@@ -104,6 +104,33 @@ final class Settings {
 	}
 
 	/**
+	 * Definizioni delle tassonomie scelte per i tipi confermati.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function remote_taxonomies(): array {
+		$definitions = array();
+		foreach ( array_intersect_key( self::knowledge(), array_flip( self::confirmed() ) ) as $type => $row ) {
+			foreach ( $row['taxonomies'] as $name ) {
+				$taxonomy = get_taxonomy( $name );
+				if ( ! $taxonomy ) {
+					continue;
+				}
+				$definitions[ $name ]                  ??= array(
+					'name'           => $name,
+					'label'          => $taxonomy->label,
+					'singular_label' => $taxonomy->labels->singular_name,
+					'description'    => $taxonomy->description,
+					'hierarchical'   => $taxonomy->hierarchical,
+					'content_types'  => array(),
+				);
+				$definitions[ $name ]['content_types'][] = $type;
+			}
+		}
+		return array_values( $definitions );
+	}
+
+	/**
 	 * Tipi confermati.
 	 *
 	 * @return string[]
@@ -112,9 +139,14 @@ final class Settings {
 		return array_values( array_intersect( (array) get_option( self::CONFIRMED, array() ), array_keys( self::knowledge() ) ) );
 	}
 
-	/** Conferma tutti i tipi abilitati. */
-	public static function confirm(): void {
-		update_option( self::CONFIRMED, array_keys( self::knowledge() ) );
+	/**
+	 * Conferma un tipo abilitato, o tutti.
+	 *
+	 * @param string $type Tipo di contenuto, vuoto per tutti.
+	 */
+	public static function confirm( string $type = '' ): void {
+		$enabled = array_keys( self::knowledge() );
+		update_option( self::CONFIRMED, '' === $type ? $enabled : array_values( array_intersect( $enabled, array( ...self::confirmed(), $type ) ) ) );
 	}
 
 	/** Dimentica la conferma dei tipi disabilitati: se tornano, vanno rivalutati. */
@@ -151,6 +183,24 @@ final class Settings {
 		 * @param \WP_Post $post     Post valutato.
 		 */
 		return (bool) apply_filters( 'concierge_chat_is_eligible', $eligible, $post );
+	}
+
+	/**
+	 * Argomenti di WP_Query per i contenuti di un tipo che rientrano nelle scelte del pannello.
+	 *
+	 * @param string $type Tipo di contenuto abilitato.
+	 * @return array<string, mixed>
+	 */
+	public static function scope_query( string $type ): array {
+		return array(
+			'post_type'           => $type,
+			'post_status'         => self::knowledge()[ $type ]['statuses'] ?? array( 'publish' ),
+			'has_password'        => false,
+			'ignore_sticky_posts' => true,
+			'suppress_filters'    => false,
+			// Letto da Polylang; WPML in background usa già la lingua principale.
+			'lang'                => Language::main(),
+		);
 	}
 
 	/**

@@ -14,6 +14,7 @@ use ConciergeChat\FieldSampler;
 use ConciergeChat\Settings;
 use ConciergeChat\Shortcode;
 use ConciergeChat\SyncQueue;
+use ConciergeChat\SyncStatus;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -60,16 +61,22 @@ final class SettingsPage {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Permessi insufficienti.', 'concierge-chat' ), 403 );
 		}
-		$do = sanitize_key( $_POST['do'] ?? '' );
-		if ( 'sync' === $do ) {
-			Settings::confirm();
-			SyncQueue::push_all();
-		} elseif ( 'evaluate' === $do ) {
-			SyncQueue::push_evaluate();
-		} elseif ( 'refresh' === $do ) {
+		// "azione" oppure "azione:tipo".
+		[ $do, $type ] = explode( ':', sanitize_text_field( wp_unslash( $_POST['do'] ?? '' ) ) . ':' );
+		if ( 'refresh' === $do ) {
 			$this->account->refresh();
+			wp_safe_redirect( self::url( 'account' ) );
+			exit;
 		}
-		wp_safe_redirect( self::url( 'refresh' === $do ? 'account' : 'knowledge' ) );
+		if ( '' === $type || isset( Settings::knowledge()[ $type ] ) ) {
+			if ( 'evaluate' === $do ) {
+				SyncQueue::push_evaluate( $type );
+			} elseif ( 'send' === $do || 'resend' === $do ) {
+				Settings::confirm( $type );
+				SyncQueue::push_all( $type, 'resend' === $do );
+			}
+		}
+		wp_safe_redirect( self::url( 'knowledge' ) . '#concierge-' . ( '' === $type ? 'summary' : $type ) );
 		exit;
 	}
 
@@ -98,108 +105,193 @@ final class SettingsPage {
 
 	/** Scheda Knowledge. */
 	private function knowledge(): void {
-		$saved = Settings::knowledge();
-		echo '<p>' . esc_html__( 'Scegli i contenuti che il chatbot può usare per rispondere.', 'concierge-chat' ) . '</p>';
+		$saved   = Settings::knowledge();
+		$results = Evaluator::results();
+		$counts  = array();
+		foreach ( array_keys( $saved ) as $name ) {
+			$counts[ $name ] = SyncStatus::of( $name );
+		}
+
+		echo '<p>' . esc_html__( 'Scegli i contenuti che il chatbot può usare per rispondere. I pulsanti di test e invio usano le impostazioni salvate.', 'concierge-chat' ) . '</p>';
 		echo '<form method="post" action="options.php">';
 		settings_fields( 'concierge_chat_knowledge' );
 		foreach ( Settings::available_types() as $type ) {
-			$this->type_row( $type, $saved[ $type->name ] ?? null );
+			$name = $type->name;
+			echo '<div class="card" style="max-width:none" id="concierge-' . esc_attr( $name ) . '">';
+			$this->type_row( $type, $saved[ $name ] ?? null );
+			if ( isset( $saved[ $name ] ) ) {
+				self::type_status( $name, $results[ $name ] ?? array( 'state' => 'pending' ), $counts[ $name ] );
+			}
+			echo '</div>';
 		}
 		submit_button();
 		echo '</form>';
+
 		if ( $saved ) {
-			$this->evaluation( $saved );
-			$this->sync( $saved );
+			// I pulsanti nelle schede stanno nel form delle impostazioni ma inviano questo.
+			echo '<form method="post" id="' . esc_attr( self::ACTION ) . '" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			wp_nonce_field( self::ACTION );
+			echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '"></form>';
+			self::summary( array_keys( $saved ), $results, $counts );
 		}
 	}
 
 	/**
-	 * Qualità del campione e stima del peso, per tipo e in totale.
+	 * Test, stima, stato di invio e pulsanti di un tipo.
 	 *
-	 * @param array<string, array<string, mixed>> $saved Tipi abilitati.
+	 * @param string               $name   Tipo di contenuto.
+	 * @param array<string, mixed> $result Ultima valutazione.
+	 * @param array<string, int>   $count  Conteggi di SyncStatus.
 	 */
-	private function evaluation( array $saved ): void {
-		$ratings  = array(
-			'good' => __( 'Buona', 'concierge-chat' ),
-			'fair' => __( 'Da migliorare', 'concierge-chat' ),
-			'poor' => __( 'Insufficiente', 'concierge-chat' ),
-		);
-		$messages = array(
-			'pending' => __( 'Valutazione in corso: ricarica la pagina tra qualche secondo.', 'concierge-chat' ),
-			'empty'   => __( 'Nessun contenuto da inviare.', 'concierge-chat' ),
-		);
+	private static function type_status( string $name, array $result, array $count ): void {
+		$confirmed = in_array( $name, Settings::confirmed(), true );
+
+		echo '<hr><h3>' . esc_html__( 'Test e stima', 'concierge-chat' ) . '</h3>';
+		if ( 'done' === $result['state'] ) {
+			/* translators: 1: giudizio, 2: contenuti, token e peso. */
+			echo '<p><strong>' . esc_html( sprintf( __( 'Qualità: %1$s. Stima: %2$s.', 'concierge-chat' ), self::rating( $result ), self::weight( $result['estimate'] ) ) ) . '</strong></p><ul class="ul-disc">';
+			foreach ( $result['data']['samples'] as $sample ) {
+				/* translators: 1: titolo, 2: token. */
+				echo '<li>' . esc_html( sprintf( __( '%1$s: %2$s token', 'concierge-chat' ), $sample['title'], number_format_i18n( (int) $sample['tokens'] ) ) );
+				foreach ( $sample['issues'] as $issue ) {
+					echo '<br><span class="description">' . esc_html( $issue['message'] ) . '</span>';
+				}
+				echo '</li>';
+			}
+			echo '</ul>';
+		} else {
+			echo '<p>' . esc_html( self::rating( $result ) ) . '</p>';
+		}
+
+		echo '<h3>' . esc_html__( 'Invio', 'concierge-chat' ) . '</h3><p>';
+		/* translators: 1: inviati, 2: totale, 3: mai inviati, 4: modificati dopo l'invio, 5: con errori. */
+		echo esc_html( sprintf( __( 'Inviati %1$d di %2$d. Mai inviati: %3$d. Modificati dopo l\'invio: %4$d. Con errori: %5$d.', 'concierge-chat' ), $count['sent'], $count['total'], $count['total'] - $count['sent'], $count['changed'], $count['errors'] ) );
+		echo '</p>';
+		self::progress_line( $name );
+
+		echo '<p>';
+		self::bulk_button( "evaluate:$name", __( 'Ripeti il test', 'concierge-chat' ) );
+		self::bulk_button( "send:$name", $confirmed ? __( 'Invia nuovi e modificati', 'concierge-chat' ) : __( 'Conferma e invia', 'concierge-chat' ), $confirmed ? '' : 'button-primary' );
+		if ( $count['sent'] > 0 ) {
+			self::bulk_button( "resend:$name", __( 'Reinvia tutti', 'concierge-chat' ) );
+		}
+		echo '</p>';
+	}
+
+	/**
+	 * Riepilogo di tutti i tipi, con i pulsanti che li riguardano tutti.
+	 *
+	 * @param string[]                            $types   Tipi abilitati.
+	 * @param array<string, array<string, mixed>> $results Valutazioni.
+	 * @param array<string, array<string, int>>   $counts  Conteggi di SyncStatus.
+	 */
+	private static function summary( array $types, array $results, array $counts ): void {
+		$pending  = array_diff( $types, Settings::confirmed() );
+		$total    = array_fill( 0, 5, 0 );
 		$headings = array(
 			__( 'Tipo', 'concierge-chat' ),
 			__( 'Qualità', 'concierge-chat' ),
-			__( 'Esempi', 'concierge-chat' ),
 			__( 'Contenuti', 'concierge-chat' ),
+			__( 'Inviati', 'concierge-chat' ),
+			__( 'Da inviare', 'concierge-chat' ),
 			__( 'Token stimati', 'concierge-chat' ),
 			__( 'Peso stimato', 'concierge-chat' ),
 		);
-		$results  = Evaluator::results();
-		$total    = array( 'documents' => 0, 'tokens' => 0, 'bytes' => 0 );
 
-		echo '<hr><h2>' . esc_html__( 'Valutazione e stima', 'concierge-chat' ) . '</h2>';
-		echo '<p>' . esc_html__( 'Per ogni tipo si valutano fino a tre esempi, corti e lunghi. Il peso totale è una stima basata su quegli esempi.', 'concierge-chat' ) . '</p>';
+		echo '<hr><h2 id="concierge-summary">' . esc_html__( 'Riepilogo', 'concierge-chat' ) . '</h2>';
+		echo '<p>' . esc_html__( 'I contenuti di un tipo si inviano solo dopo la conferma. Da quel momento pubblicazioni e modifiche partono da sole. Il peso è una stima basata su un massimo di tre esempi per tipo.', 'concierge-chat' ) . '</p>';
 		echo '<table class="widefat striped"><thead><tr>';
 		foreach ( $headings as $heading ) {
 			echo '<th scope="col">' . esc_html( $heading ) . '</th>';
 		}
 		echo '</tr></thead><tbody>';
-		foreach ( array_keys( $saved ) as $name ) {
+		foreach ( $types as $name ) {
 			$result = $results[ $name ] ?? array( 'state' => 'pending' );
-			echo '<tr><th scope="row">' . esc_html( self::type_label( $name ) ) . '</th>';
-			if ( 'done' !== $result['state'] ) {
-				echo '<td colspan="5">' . esc_html( $messages[ $result['state'] ] ?? $result['message'] ) . '</td></tr>';
-				continue;
-			}
-			$estimate = $result['estimate'];
-			foreach ( $total as $key => $value ) {
-				$total[ $key ] = $value + (int) $estimate[ $key ];
-			}
-			echo '<td><strong>' . esc_html( $ratings[ $result['data']['rating'] ] ?? $result['data']['rating'] ) . '</strong></td><td>';
-			foreach ( $result['data']['samples'] as $sample ) {
-				/* translators: 1: titolo, 2: token. */
-				echo '<p style="margin:0 0 4px">' . esc_html( sprintf( __( '%1$s: %2$s token', 'concierge-chat' ), $sample['title'], number_format_i18n( (int) $sample['tokens'] ) ) );
-				foreach ( $sample['issues'] as $issue ) {
-					echo '<br><span class="description">' . esc_html( $issue['message'] ) . '</span>';
-				}
-				echo '</p>';
-			}
-			echo '</td>';
-			self::size_cells( $estimate );
+			$count  = $counts[ $name ];
+			$row    = array(
+				$count['total'],
+				$count['sent'],
+				$count['total'] - $count['sent'] + $count['changed'],
+				(int) ( $result['estimate']['tokens'] ?? 0 ),
+				(int) ( $result['estimate']['bytes'] ?? 0 ),
+			);
+			$total  = array_map( static fn( int $a, int $b ): int => $a + $b, $total, $row );
+			echo '<tr><th scope="row">' . esc_html( self::type_label( $name ) ) . '</th><td>' . esc_html( self::rating( $result ) ) . '</td>';
+			self::number_cells( $row );
 			echo '</tr>';
 		}
-		echo '</tbody><tfoot><tr><th scope="row" colspan="3">' . esc_html__( 'Totale', 'concierge-chat' ) . '</th>';
-		self::size_cells( $total );
-		echo '</tr></tfoot></table><br>';
-		self::action_button( 'evaluate', __( 'Valuta di nuovo', 'concierge-chat' ) );
-	}
+		echo '</tbody><tfoot><tr><th scope="row" colspan="2">' . esc_html__( 'Totale', 'concierge-chat' ) . '</th>';
+		self::number_cells( $total );
+		echo '</tr></tfoot></table>';
 
-	/**
-	 * Conferma e sincronizzazione.
-	 *
-	 * @param array<string, array<string, mixed>> $saved Tipi abilitati.
-	 */
-	private function sync( array $saved ): void {
-		$pending = array_diff( array_keys( $saved ), Settings::confirmed() );
-		echo '<h2>' . esc_html__( 'Sincronizzazione', 'concierge-chat' ) . '</h2>';
-		echo '<p>' . esc_html__( 'I contenuti di un tipo si inviano solo dopo la conferma. Da quel momento pubblicazioni e modifiche partono da sole.', 'concierge-chat' ) . '</p>';
 		if ( $pending ) {
 			/* translators: %s: elenco di tipi di contenuto. */
 			echo '<p><strong>' . esc_html( sprintf( __( 'Da confermare: %s', 'concierge-chat' ), implode( ', ', array_map( array( self::class, 'type_label' ), $pending ) ) ) ) . '</strong></p>';
 		}
-		$progress = get_option( SyncQueue::PROGRESS );
-		if ( is_array( $progress ) ) {
-			$labels = array(
-				'running' => __( 'In corso', 'concierge-chat' ),
-				'done'    => __( 'Completata', 'concierge-chat' ),
-				'stopped' => __( 'Interrotta', 'concierge-chat' ),
-			);
-			/* translators: 1: stato, 2: contenuti elaborati, 3: errori, 4: ultimo errore. */
-			echo '<p>' . esc_html( trim( sprintf( __( '%1$s: %2$d contenuti elaborati, %3$d errori. %4$s', 'concierge-chat' ), $labels[ $progress['state'] ] ?? '', $progress['done'], $progress['errors'], $progress['message'] ) ) ) . '</p>';
+		self::progress_line( '' );
+		echo '<p>';
+		self::bulk_button( 'evaluate', __( 'Ripeti tutti i test', 'concierge-chat' ) );
+		self::bulk_button( 'send', $pending ? __( 'Conferma e invia tutto', 'concierge-chat' ) : __( 'Invia nuovi e modificati', 'concierge-chat' ), 'button-primary' );
+		if ( array_sum( array_column( $counts, 'sent' ) ) > 0 ) {
+			self::bulk_button( 'resend', __( 'Reinvia tutto', 'concierge-chat' ) );
 		}
-		self::action_button( 'sync', $pending ? __( 'Conferma e sincronizza', 'concierge-chat' ) : __( 'Sincronizza tutto', 'concierge-chat' ), 'primary' );
+		echo '</p>';
+	}
+
+	/**
+	 * Giudizio leggibile, o motivo per cui manca.
+	 *
+	 * @param array<string, mixed> $result Valutazione.
+	 */
+	private static function rating( array $result ): string {
+		$labels = array(
+			'good'    => __( 'Buona', 'concierge-chat' ),
+			'fair'    => __( 'Da migliorare', 'concierge-chat' ),
+			'poor'    => __( 'Insufficiente', 'concierge-chat' ),
+			'pending' => __( 'Test in corso: ricarica la pagina tra qualche secondo.', 'concierge-chat' ),
+			'empty'   => __( 'Nessun contenuto da inviare.', 'concierge-chat' ),
+		);
+		$key    = 'done' === $result['state'] ? $result['data']['rating'] : $result['state'];
+		return $labels[ $key ] ?? (string) ( $result['message'] ?? $key );
+	}
+
+	/**
+	 * Esito dell'ultimo invio massivo.
+	 *
+	 * @param string $type Tipo di contenuto, vuoto per tutti.
+	 */
+	private static function progress_line( string $type ): void {
+		$progress = SyncQueue::progress()[ $type ] ?? null;
+		if ( null === $progress ) {
+			return;
+		}
+		$labels = array(
+			'running' => __( 'In corso, ricarica la pagina per aggiornare', 'concierge-chat' ),
+			'done'    => __( 'Completato', 'concierge-chat' ),
+			'stopped' => __( 'Interrotto', 'concierge-chat' ),
+		);
+		/* translators: 1: stato, 2: inviati, 3: invariati, 4: tolti, 5: errori, 6: ultimo errore. */
+		$text = __( 'Ultimo invio massivo. %1$s: %2$d inviati, %3$d invariati, %4$d tolti, %5$d errori. %6$s', 'concierge-chat' );
+		echo '<p>' . esc_html( trim( sprintf( $text, $labels[ $progress['state'] ] ?? '', $progress['sent'], $progress['unchanged'], $progress['removed'], $progress['errors'], $progress['message'] ) ) ) . '</p>';
+	}
+
+	/**
+	 * Pulsante collegato al form delle azioni.
+	 *
+	 * @param string $action Azione, con il tipo dopo i due punti.
+	 * @param string $label  Etichetta.
+	 * @param string $style  Classe aggiuntiva.
+	 */
+	private static function bulk_button( string $action, string $label, string $style = '' ): void {
+		$warning = str_starts_with( $action, 'resend' ) ? __( 'Reinviare anche i contenuti che non sono cambiati? Su siti grandi può richiedere tempo.', 'concierge-chat' ) : '';
+		printf(
+			'<button type="submit" form="%s" name="do" value="%s" class="button %s"%s>%s</button> ',
+			esc_attr( self::ACTION ),
+			esc_attr( $action ),
+			esc_attr( $style ),
+			'' === $warning ? '' : ' onclick="return confirm(\'' . esc_js( $warning ) . '\')"',
+			esc_html( $label )
+		);
 	}
 
 	/**
@@ -226,7 +318,7 @@ final class SettingsPage {
 		$samples  = $this->sampler->sample( $type->name );
 		$prefixes = FieldRules::suggest_prefixes( array_keys( $samples ) );
 
-		echo '<div class="card" style="max-width:none"><h2 class="title" style="margin-top:0">';
+		echo '<h2 class="title" style="margin-top:0">';
 		printf( '<input type="hidden" name="%s[form]" value="1">', esc_attr( $name ) );
 		printf( '<label><input type="checkbox" name="%s[enabled]" value="1" %s %s> %s</label> <code>%s</code></h2>', esc_attr( $name ), checked( $enabled, true, false ), disabled( $always, true, false ), esc_html( $type->labels->name ), esc_html( $type->name ) );
 		printf( '<details%s><summary>%s</summary>', $enabled ? ' open' : '', esc_html__( 'Prompt, stati, tassonomie e custom field', 'concierge-chat' ) );
@@ -255,7 +347,7 @@ final class SettingsPage {
 
 		self::checkboxes( __( 'Custom field per prefisso', 'concierge-chat' ), $name . '[prefixes][]', array_combine( $prefixes, $prefixes ), $config['prefixes'] );
 		self::textarea( $name . '[prefixes_extra]', __( 'Altri prefissi, uno per riga', 'concierge-chat' ), array_diff( $config['prefixes'], $prefixes ) );
-		echo '</details></div>';
+		echo '</details>';
 	}
 
 	/** Scheda Risposte. */
@@ -373,17 +465,16 @@ final class SettingsPage {
 	}
 
 	/**
-	 * Celle con contenuti, token e peso.
+	 * Celle numeriche del riepilogo. L'ultima è un peso in byte.
 	 *
-	 * @param array<string, int> $size Quantità.
+	 * @param int[] $values Quantità.
 	 */
-	private static function size_cells( array $size ): void {
-		printf(
-			'<td>%s</td><td>%s</td><td>%s</td>',
-			esc_html( number_format_i18n( $size['documents'] ) ),
-			esc_html( number_format_i18n( $size['tokens'] ) ),
-			esc_html( (string) size_format( $size['bytes'], 1 ) )
-		);
+	private static function number_cells( array $values ): void {
+		$bytes = array_pop( $values );
+		foreach ( $values as $value ) {
+			echo '<td>' . esc_html( number_format_i18n( $value ) ) . '</td>';
+		}
+		echo '<td>' . esc_html( (string) size_format( $bytes, 1 ) ) . '</td>';
 	}
 
 	/**

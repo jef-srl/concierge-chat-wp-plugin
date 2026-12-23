@@ -33,17 +33,27 @@ final class Syncer {
 		return '' !== (string) get_post_meta( $post_id, self::META_HASH, true );
 	}
 
+	/** Dimentica tutti gli invii: con un'altra licenza la knowledge riparte vuota. */
+	public static function forget(): void {
+		foreach ( array( self::META_HASH, self::META_DATE, self::META_ERROR ) as $key ) {
+			delete_post_meta_by_key( $key );
+		}
+	}
+
 	/**
 	 * Allinea il post allo stato attuale. Decide qui, non quando l'evento è stato creato.
 	 *
 	 * @param int  $post_id ID del post.
 	 * @param bool $force   Invia anche se il contenuto non è cambiato.
-	 * @return true|\WP_Error
+	 * @return string|\WP_Error Esito: sent, unchanged, removed o skipped.
 	 */
 	public function sync( int $post_id, bool $force = false ) {
-		$post = get_post( $post_id );
+		$started = time();
+		$post    = get_post( $post_id );
 		if ( ! $post || ! Settings::is_eligible( $post ) ) {
-			return $this->remove( $post_id );
+			// Mai inviato e senza errori: il servizio non può averlo.
+			$unknown = $post && ! self::is_synced( $post_id ) && ! metadata_exists( 'post', $post_id, self::META_ERROR );
+			return $unknown && ! $force ? 'skipped' : $this->remove( $post_id );
 		}
 
 		$document = $this->builder->build( $post );
@@ -54,7 +64,9 @@ final class Syncer {
 		// La data di modifica cambia a ogni salvataggio: da sola non giustifica un nuovo invio.
 		$hash = hash( 'sha256', (string) wp_json_encode( array_diff_key( $document, array( 'modified_at' => 1 ) ) ) );
 		if ( ! $force && get_post_meta( $post_id, self::META_HASH, true ) === $hash ) {
-			return true;
+			update_post_meta( $post_id, self::META_DATE, $started );
+			delete_post_meta( $post_id, self::META_ERROR );
+			return 'unchanged';
 		}
 
 		$result = $this->client->put_document( $document );
@@ -62,18 +74,19 @@ final class Syncer {
 			return $this->failed( $post_id, $result );
 		}
 		update_post_meta( $post_id, self::META_HASH, $hash );
-		update_post_meta( $post_id, self::META_DATE, time() );
+		update_post_meta( $post_id, self::META_DATE, $started );
 		delete_post_meta( $post_id, self::META_ERROR );
-		return true;
+		return 'sent';
 	}
 
 	/**
 	 * Toglie il documento dalla knowledge.
 	 *
 	 * @param int $post_id ID del post.
-	 * @return true|\WP_Error
+	 * @return string|\WP_Error
 	 */
 	private function remove( int $post_id ) {
+		$synced = self::is_synced( $post_id );
 		$result = $this->client->delete_document( $post_id );
 		if ( is_wp_error( $result ) && 404 !== (int) ( $result->get_error_data()['status'] ?? 0 ) ) {
 			return $this->failed( $post_id, $result );
@@ -81,7 +94,7 @@ final class Syncer {
 		foreach ( array( self::META_HASH, self::META_DATE, self::META_ERROR ) as $key ) {
 			delete_post_meta( $post_id, $key );
 		}
-		return true;
+		return $synced ? 'removed' : 'skipped';
 	}
 
 	/**

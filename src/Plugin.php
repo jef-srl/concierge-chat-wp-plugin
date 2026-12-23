@@ -16,9 +16,10 @@ final class Plugin {
 	public static function boot(): void {
 		$client  = new ApiClient();
 		$account = new Account( $client );
-		$syncer  = new Syncer( $client, new DocumentBuilder( new Renderer() ) );
+		$builder = new DocumentBuilder( new Renderer() );
+		$syncer  = new Syncer( $client, $builder );
 
-		( new SyncQueue( $syncer, $client ) )->register();
+		( new SyncQueue( $syncer, $client, new Evaluator( $client, $builder ) ) )->register();
 		( new PostWatcher() )->register();
 		( new Shortcode( $account ) )->register();
 		$account->register();

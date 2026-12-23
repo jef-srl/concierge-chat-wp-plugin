@@ -12,6 +12,7 @@
 
 use Aidapt\Chat\Account;
 use Aidapt\Chat\ApiClient;
+use Aidapt\Chat\Evaluator;
 use Aidapt\Chat\FieldSampler;
 use Aidapt\Chat\Settings;
 use Aidapt\Chat\Syncer;
@@ -61,7 +62,7 @@ function api( string $path ): array {
 
 wp_remote_post( ApiClient::base_url() . '/_mock/reset' );
 SyncQueue::clear();
-foreach ( array( Settings::KNOWLEDGE, Settings::LICENSE, Settings::PROMPTS, Account::OPTION, SyncQueue::PROGRESS ) as $option ) {
+foreach ( array( Settings::KNOWLEDGE, Settings::LICENSE, Settings::PROMPTS, Settings::CONFIRMED, Evaluator::OPTION, Account::OPTION, SyncQueue::PROGRESS ) as $option ) {
 	delete_option( $option );
 }
 register_post_type( 'corso', array( 'public' => true, 'label' => 'Corsi', 'supports' => array( 'title', 'editor', 'revisions' ) ) );
@@ -78,6 +79,7 @@ $input = array(
 	'corso' => array(
 		'form'           => '1',
 		'enabled'        => '1',
+		'prompt'         => 'Corsi in aula',
 		'statuses'       => array( 'publish', 'trash' ),
 		'taxonomies'     => array( 'livello', 'inesistente' ),
 		'fields'         => array( 'durata' ),
@@ -86,11 +88,18 @@ $input = array(
 	'post'  => array( 'form' => '1', 'statuses' => array( 'publish' ) ),
 );
 $clean = Settings::sanitize_knowledge( $input );
-check( 'le impostazioni si sanificano', array( 'corso' => array( 'statuses' => array( 'publish' ), 'taxonomies' => array( 'livello' ), 'fields' => array( 'durata' ), 'prefixes' => array( 'orari_' ) ) ) === $clean );
+check( 'le impostazioni si sanificano', array( 'prompt' => 'Corsi in aula', 'statuses' => array( 'publish' ), 'taxonomies' => array( 'livello' ), 'fields' => array( 'durata' ), 'prefixes' => array( 'orari_' ) ) === $clean['corso'] );
+check( 'le pagine sono sempre incluse, gli altri tipi no', array( 'corso', 'page' ) === array_keys( $clean ) );
 check( 'sanificare due volte non cambia nulla', Settings::sanitize_knowledge( $clean ) === $clean );
 update_option( Settings::KNOWLEDGE, $clean );
 update_option( Settings::PROMPTS, array( 'site' => 'Una scuola di "decorazione"', 'answers' => 'Breve' ) );
 run_queue();
+$result = Evaluator::results()['corso'];
+check( 'il campione riceve giudizio e stima', 'fair' === $result['data']['rating'] && 1 === $result['estimate']['documents'] && $result['estimate']['tokens'] > 0 );
+check( 'prima della conferma non parte nulla', 0 === api( '/v1/documents' )[1]['total'] && ! Settings::is_eligible( get_post( $old ) ) && array() === api( '/v1/config' )[1]['content_types'] );
+Settings::confirm();
+run_queue();
+check( 'dopo la conferma arrivano i prompt per tipo', 'Corsi in aula' === array_column( api( '/v1/config' )[1]['content_types'], 'prompt', 'name' )['corso'] );
 check( 'i prompt arrivano ad Aidapt', 'Una scuola di "decorazione"' === api( '/v1/config' )[1]['prompts']['site'] );
 
 // Non $id: setup_postdata() sovrascrive la globale con quel nome.
@@ -118,6 +127,7 @@ check( 'titolo e testo sono puliti', 'Stucco & Calce' === $doc['title'] && str_c
 check( 'lo shortcode è renderizzato nel contesto del post', str_contains( $doc['content']['html'], "Reso per $course" ) );
 check( 'la chat non entra nel contenuto', ! str_contains( $doc['content']['html'], 'aidapt' ) );
 check( 'arrivano solo i campi scelti', array( 'durata' => '8 ore', 'orari_0_giorno' => 'lunedì', 'orari_1_giorno' => 'martedì' ) === $doc['fields'] );
+check( 'il documento ha la lingua e l\'ID di correlazione', (string) $course === $doc['translation_group'] && '' !== $doc['language'] );
 check( 'arrivano le tassonomie', 'Base' === $doc['taxonomies'][0]['terms'][0]['name'] );
 
 $used = api( '/v1/license' )[1]['usage']['indexed_documents']['used'];
@@ -140,12 +150,21 @@ SyncQueue::clear();
 SyncQueue::push_all();
 wp_unschedule_hook( SyncQueue::ALL );
 do_action( SyncQueue::ALL, 0 );
-check( 'un solo evento elabora più blocchi', 47 === api( '/v1/documents' )[1]['total'] && 'done' === get_option( SyncQueue::PROGRESS )['state'] );
+$count = static fn(): int => count( array_filter( api( '/v1/documents' )[1]['documents'], static fn( array $item ): bool => 'corso' === $item['type'] ) );
+check( 'un solo evento elabora più blocchi', 47 === $count() && 'done' === get_option( SyncQueue::PROGRESS )['state'] );
+wp_update_post( array( 'ID' => $many[0], 'post_content' => str_repeat( 'parola ', 5000 ) ) );
+SyncQueue::push_evaluate();
+run_queue();
+$sizes = array_column( Evaluator::results()['corso']['data']['samples'], 'tokens' );
+check( 'il campione ha tre esempi e la stima conta tutti i contenuti', 3 === count( $sizes ) && 47 === Evaluator::results()['corso']['estimate']['documents'] );
+$guess = Evaluator::results()['corso']['estimate']['tokens'];
+$real  = array_column( api( '/v1/license' )[1]['knowledge']['by_type'], 'tokens', 'type' )['corso'];
+check( "la stima regge anche con un contenuto molto lungo ($guess contro $real token)", abs( $guess - $real ) < $real * 0.15 );
 foreach ( $many as $one ) {
 	wp_delete_post( $one, true );
 }
 run_queue();
-check( 'le eliminazioni in blocco arrivano tutte', 2 === api( '/v1/documents' )[1]['total'] );
+check( 'le eliminazioni in blocco arrivano tutte', 2 === $count() );
 
 wp_update_post( array( 'ID' => $old, 'post_password' => 'x' ) );
 run_queue();
@@ -166,6 +185,10 @@ SyncQueue::push_all();
 run_queue();
 check( 'togliere un tipo e sincronizzare svuota la knowledge', 0 === api( '/v1/documents' )[1]['total'] );
 update_option( Settings::KNOWLEDGE, $clean );
+check( 'un tipo tolto e rimesso va confermato di nuovo', array() === Settings::confirmed() );
+Settings::confirm();
+wp_update_post( array( 'ID' => $course ) );
+run_queue();
 
 $html   = do_shortcode( '[aidapt_chat]' );
 $before = implode( '', wp_scripts()->get_data( 'aidapt-chat-widget', 'before' ) ?: array() );
@@ -175,9 +198,13 @@ $down = static fn() => new WP_Error( 'http_request_failed', 'giù' );
 add_filter( 'pre_http_request', $down );
 wp_update_post( array( 'ID' => $course, 'post_content' => 'Con API ferma' ) );
 run_queue();
+SyncQueue::push_evaluate();
+run_queue();
+$pending = Evaluator::results()['corso']['state'];
 ( new Account( new ApiClient() ) )->refresh();
 remove_filter( 'pre_http_request', $down );
 check( 'un errore di rete programma un nuovo tentativo', false !== wp_next_scheduled( SyncQueue::POST, array( $course, 2 ) ) );
+check( 'anche la valutazione riprova', 'pending' === $pending && false !== wp_next_scheduled( SyncQueue::EVALUATE, array( 2 ) ) );
 check( 'un errore di rete non spegne la chat', null !== ( new Account( new ApiClient() ) )->widget() );
 
 SyncQueue::clear();

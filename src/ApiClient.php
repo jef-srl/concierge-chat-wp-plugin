@@ -12,9 +12,12 @@ defined( 'ABSPATH' ) || exit;
 /** Tutte le chiamate partono dal server: la licenza non arriva mai al browser. */
 final class ApiClient {
 
-	/** Indirizzo base delle API, senza barra finale. Vuoto se non configurato. */
+	/** Indirizzo di produzione. Segnaposto: .invalid non esiste mai, da sostituire prima del rilascio. */
+	private const DEFAULT_URL = 'https://api.example.invalid/api';
+
+	/** Indirizzo base delle API, senza barra finale. AIDAPT_CHAT_API_URL in wp-config.php lo sostituisce. */
 	public static function base_url(): string {
-		$url = defined( 'AIDAPT_CHAT_API_URL' ) ? (string) AIDAPT_CHAT_API_URL : '';
+		$url = defined( 'AIDAPT_CHAT_API_URL' ) ? (string) AIDAPT_CHAT_API_URL : self::DEFAULT_URL;
 
 		/**
 		 * Filtra l'indirizzo base delle API.
@@ -54,13 +57,23 @@ final class ApiClient {
 	}
 
 	/**
-	 * Invia i prompt.
+	 * Invia i prompt e i tipi di contenuto.
 	 *
-	 * @param array{site: string, answers: string} $prompts Prompt.
+	 * @param array<string, mixed> $config Configurazione.
 	 * @return array<string, mixed>|\WP_Error
 	 */
-	public function put_config( array $prompts ) {
-		return $this->request( 'PUT', '/v1/config', array( 'prompts' => $prompts ) );
+	public function put_config( array $config ) {
+		return $this->request( 'PUT', '/v1/config', $config );
+	}
+
+	/**
+	 * Valuta e misura un campione di un tipo di contenuto. Non salva nulla.
+	 *
+	 * @param array<string, mixed> $sample Campione.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function evaluate( array $sample ) {
+		return $this->request( 'POST', '/v1/evaluations', $sample );
 	}
 
 	/**
@@ -85,8 +98,8 @@ final class ApiClient {
 	private function request( string $method, string $path, ?array $body = null ) {
 		$base = self::base_url();
 		$key  = Settings::license_key();
-		if ( '' === $base || '' === $key ) {
-			return new \WP_Error( 'aidapt_not_configured', __( 'Mancano l\'indirizzo delle API o il codice di licenza.', 'aidapt-chat' ) );
+		if ( '' === $key ) {
+			return new \WP_Error( 'aidapt_not_configured', __( 'Manca il codice di licenza.', 'aidapt-chat' ) );
 		}
 
 		$args = array(

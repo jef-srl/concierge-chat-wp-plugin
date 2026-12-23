@@ -34,24 +34,25 @@ final class DocumentBuilder {
 		$config   = Settings::knowledge()[ $post->post_type ] ?? array();
 		$type     = get_post_type_object( $post->post_type );
 		$document = array(
-			'id'           => (string) $post->ID,
-			'type'         => $post->post_type,
-			'type_label'   => $type ? $type->labels->singular_name : $post->post_type,
-			'status'       => $post->post_status,
-			'language'     => Language::of( $post ),
-			'url'          => (string) get_permalink( $post ),
-			'title'        => self::plain( $post->post_title ),
-			'name'         => $post->post_name,
-			'excerpt'      => self::plain( $post->post_excerpt ),
-			'published_at' => self::date( $post->post_date_gmt ),
-			'modified_at'  => self::date( $post->post_modified_gmt ),
-			'content'      => array(
+			'id'                => (string) $post->ID,
+			'type'              => $post->post_type,
+			'type_label'        => $type ? $type->labels->singular_name : $post->post_type,
+			'status'            => $post->post_status,
+			'language'          => Language::of( $post ),
+			'translation_group' => Language::group( $post ),
+			'url'               => (string) get_permalink( $post ),
+			'title'             => self::plain( $post->post_title ),
+			'name'              => $post->post_name,
+			'excerpt'           => self::plain( $post->post_excerpt ),
+			'published_at'      => self::date( $post->post_date_gmt ),
+			'modified_at'       => self::date( $post->post_modified_gmt ),
+			'content'           => array(
 				'html' => $html,
 				'text' => self::text( $html ),
 			),
-			'taxonomies'   => $this->taxonomies( $post, $config['taxonomies'] ?? array() ),
+			'taxonomies'        => $this->taxonomies( $post, $config['taxonomies'] ?? array() ),
 			// Oggetto anche da vuoto: in JSON un array PHP vuoto diventerebbe [].
-			'fields'       => (object) $this->fields( $post, $config['fields'] ?? array(), $config['prefixes'] ?? array() ),
+			'fields'            => (object) $this->fields( $post, $config['fields'] ?? array(), $config['prefixes'] ?? array() ),
 		);
 
 		/**

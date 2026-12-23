@@ -37,8 +37,23 @@ final class Language {
 		return self::of( $post ) === self::main();
 	}
 
+	/**
+	 * ID di correlazione tra le versioni in lingua: l'ID del post nella lingua principale.
+	 *
+	 * @param \WP_Post $post Post.
+	 */
+	public static function group( \WP_Post $post ): string {
+		$id = 0;
+		if ( function_exists( 'pll_get_post' ) ) {
+			$id = pll_get_post( $post->ID, self::main() );
+		} elseif ( defined( 'ICL_SITEPRESS_VERSION' ) ) {
+			$id = apply_filters( 'wpml_object_id', $post->ID, $post->post_type, true, self::main() );
+		}
+		return (string) ( $id ? $id : $post->ID );
+	}
+
 	/** Codice della lingua principale del sito. */
-	private static function main(): string {
+	public static function main(): string {
 		$code = '';
 		if ( function_exists( 'pll_default_language' ) ) {
 			$code = pll_default_language();

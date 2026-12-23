@@ -9,12 +9,17 @@ namespace Aidapt\Chat;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Tre opzioni separate, una per scheda del pannello. */
+/** Opzioni separate, una per scheda del pannello, più i tipi confermati. */
 final class Settings {
 
 	public const KNOWLEDGE = 'aidapt_chat_knowledge';
 	public const LICENSE   = 'aidapt_chat_license';
 	public const PROMPTS   = 'aidapt_chat_prompts';
+	/** Tipi confermati dopo la valutazione: solo questi si inviano. */
+	public const CONFIRMED = 'aidapt_chat_confirmed';
+
+	/** Le pagine fanno sempre parte della knowledge, ma si configurano come gli altri tipi. */
+	public const ALWAYS_ON = 'page';
 
 	/** Tipi interni di WordPress e dei builder che non sono contenuti del sito. */
 	private const EXCLUDED_TYPES = array( 'attachment', 'wp_block', 'wp_navigation', 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_font_family', 'wp_font_face', 'elementor_library', 'acf-field-group', 'acf-field', 'acf-post-type', 'acf-taxonomy' );
@@ -56,15 +61,18 @@ final class Settings {
 	/**
 	 * Configurazione dei soli tipi abilitati.
 	 *
-	 * @return array<string, array{statuses: string[], taxonomies: string[], fields: string[], prefixes: string[]}>
+	 * @return array<string, array{prompt: string, statuses: string[], taxonomies: string[], fields: string[], prefixes: string[]}>
 	 */
 	public static function knowledge(): array {
 		$saved = get_option( self::KNOWLEDGE, array() );
 		return is_array( $saved ) ? $saved : array();
 	}
 
-	/** Codice di licenza, stringa vuota se non impostato. */
+	/** Codice di licenza, stringa vuota se non impostato. AIDAPT_CHAT_LICENSE_KEY in wp-config.php lo sostituisce. */
 	public static function license_key(): string {
+		if ( defined( 'AIDAPT_CHAT_LICENSE_KEY' ) ) {
+			return (string) AIDAPT_CHAT_LICENSE_KEY;
+		}
 		return (string) get_option( self::LICENSE, '' );
 	}
 
@@ -78,11 +86,57 @@ final class Settings {
 	}
 
 	/**
-	 * Il post fa parte della knowledge?
+	 * Configurazione inviata ad Aidapt: prompt generali e prompt dei tipi confermati.
+	 *
+	 * @return array{prompts: array<string, string>, content_types: array<int, array<string, string>>}
+	 */
+	public static function remote_config(): array {
+		$types = array();
+		foreach ( array_intersect_key( self::knowledge(), array_flip( self::confirmed() ) ) as $name => $row ) {
+			$type    = get_post_type_object( $name );
+			$types[] = array(
+				'name'   => $name,
+				'label'  => $type ? $type->label : $name,
+				'prompt' => $row['prompt'],
+			);
+		}
+		return array( 'prompts' => self::prompts(), 'content_types' => $types );
+	}
+
+	/**
+	 * Tipi confermati.
+	 *
+	 * @return string[]
+	 */
+	public static function confirmed(): array {
+		return array_values( array_intersect( (array) get_option( self::CONFIRMED, array() ), array_keys( self::knowledge() ) ) );
+	}
+
+	/** Conferma tutti i tipi abilitati. */
+	public static function confirm(): void {
+		update_option( self::CONFIRMED, array_keys( self::knowledge() ) );
+	}
+
+	/** Dimentica la conferma dei tipi disabilitati: se tornano, vanno rivalutati. */
+	public static function prune_confirmed(): void {
+		update_option( self::CONFIRMED, self::confirmed() );
+	}
+
+	/**
+	 * Il post va inviato? Serve anche la conferma del suo tipo.
 	 *
 	 * @param \WP_Post $post Post da valutare.
 	 */
 	public static function is_eligible( \WP_Post $post ): bool {
+		return in_array( $post->post_type, self::confirmed(), true ) && self::is_in_scope( $post );
+	}
+
+	/**
+	 * Il post rientra nelle scelte del pannello, confermate o no?
+	 *
+	 * @param \WP_Post $post Post da valutare.
+	 */
+	public static function is_in_scope( \WP_Post $post ): bool {
 		$config   = self::knowledge()[ $post->post_type ] ?? null;
 		$eligible = null !== $config
 			&& in_array( $post->post_status, $config['statuses'], true )
@@ -103,7 +157,7 @@ final class Settings {
 	 * Sanifica la scheda Knowledge.
 	 *
 	 * @param mixed $input Valore inviato dal form, o già sanificato.
-	 * @return array<string, array<string, string[]>>
+	 * @return array<string, array<string, string|string[]>>
 	 */
 	public static function sanitize_knowledge( $input ): array {
 		$clean    = array();
@@ -113,16 +167,20 @@ final class Settings {
 		foreach ( is_array( $input ) ? $input : array() as $type => $row ) {
 			// Il form invia "enabled"; il valore già sanificato contiene solo i tipi abilitati.
 			$is_form = isset( $row['form'] );
-			if ( ! isset( $types[ $type ] ) || ! is_array( $row ) || ( $is_form && empty( $row['enabled'] ) ) ) {
+			if ( ! isset( $types[ $type ] ) || ! is_array( $row ) || ( $is_form && empty( $row['enabled'] ) && self::ALWAYS_ON !== $type ) ) {
 				continue;
 			}
 			$chosen         = array_values( array_intersect( self::names( $row['statuses'] ?? array() ), $statuses ) );
 			$clean[ $type ] = array(
+				'prompt'     => sanitize_textarea_field( $row['prompt'] ?? '' ),
 				'statuses'   => $chosen ? $chosen : array( 'publish' ),
 				'taxonomies' => array_values( array_intersect( self::names( $row['taxonomies'] ?? array() ), get_object_taxonomies( $type ) ) ),
 				'fields'     => self::merge( $row, 'fields' ),
 				'prefixes'   => self::merge( $row, 'prefixes' ),
 			);
+		}
+		if ( isset( $types[ self::ALWAYS_ON ] ) && ! isset( $clean[ self::ALWAYS_ON ] ) ) {
+			$clean += self::sanitize_knowledge( array( self::ALWAYS_ON => array() ) );
 		}
 		return $clean;
 	}

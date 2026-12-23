@@ -9,12 +9,13 @@ namespace Aidapt\Chat;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Eventi una tantum: singolo post, tutti i contenuti, prompt. */
+/** Eventi una tantum: singolo post, tutti i contenuti, configurazione, valutazioni. */
 final class SyncQueue {
 
-	public const POST   = 'aidapt_chat_sync_post';
-	public const ALL    = 'aidapt_chat_sync_all';
-	public const CONFIG = 'aidapt_chat_push_config';
+	public const POST     = 'aidapt_chat_sync_post';
+	public const ALL      = 'aidapt_chat_sync_all';
+	public const CONFIG   = 'aidapt_chat_push_config';
+	public const EVALUATE = 'aidapt_chat_evaluate';
 
 	/** Esito dell'ultima sincronizzazione completa, mostrato nel pannello. */
 	public const PROGRESS = 'aidapt_chat_sync_progress';
@@ -26,22 +27,29 @@ final class SyncQueue {
 	/**
 	 * Costruttore.
 	 *
-	 * @param Syncer    $syncer Sincronizzatore.
-	 * @param ApiClient $client Client delle API.
+	 * @param Syncer    $syncer    Sincronizzatore.
+	 * @param ApiClient $client    Client delle API.
+	 * @param Evaluator $evaluator Valutatore dei campioni.
 	 */
-	public function __construct( private Syncer $syncer, private ApiClient $client ) {}
+	public function __construct( private Syncer $syncer, private ApiClient $client, private Evaluator $evaluator ) {}
 
 	/** Registra i gestori degli eventi. */
 	public function register(): void {
 		add_action( self::POST, array( $this, 'run_post' ), 10, 2 );
 		add_action( self::ALL, array( $this, 'run_all' ), 10, 1 );
 		add_action( self::CONFIG, array( $this, 'run_config' ), 10, 1 );
+		add_action( self::EVALUATE, array( $this, 'run_evaluate' ), 10, 1 );
 
-		add_action( 'add_option_' . Settings::PROMPTS, array( self::class, 'push_config' ), 10, 0 );
-		add_action( 'update_option_' . Settings::PROMPTS, array( self::class, 'push_config' ), 10, 0 );
-		// Una licenza nuova parte da zero: servono subito anche i prompt.
-		add_action( 'add_option_' . Settings::LICENSE, array( self::class, 'push_config' ), 10, 0 );
-		add_action( 'update_option_' . Settings::LICENSE, array( self::class, 'push_config' ), 10, 0 );
+		// Una licenza nuova parte da zero: servono di nuovo configurazione e valutazioni.
+		foreach ( array( 'add_option_', 'update_option_' ) as $event ) {
+			add_action( $event . Settings::KNOWLEDGE, array( Settings::class, 'prune_confirmed' ), 5, 0 );
+			foreach ( array( Settings::PROMPTS, Settings::LICENSE, Settings::KNOWLEDGE, Settings::CONFIRMED ) as $option ) {
+				add_action( $event . $option, array( self::class, 'push_config' ), 10, 0 );
+			}
+			foreach ( array( Settings::LICENSE, Settings::KNOWLEDGE ) as $option ) {
+				add_action( $event . $option, array( self::class, 'push_evaluate' ), 10, 0 );
+			}
+		}
 	}
 
 	/**
@@ -53,7 +61,15 @@ final class SyncQueue {
 		self::now( self::POST, array( $post_id, 1 ) );
 	}
 
-	/** Mette in coda l'invio dei prompt. */
+	/** Mette in coda la valutazione dei tipi scelti. */
+	public static function push_evaluate(): void {
+		if ( Settings::knowledge() ) {
+			Evaluator::start();
+			self::now( self::EVALUATE, array( 1 ) );
+		}
+	}
+
+	/** Mette in coda l'invio della configurazione. */
 	public static function push_config(): void {
 		self::now( self::CONFIG, array( 1 ) );
 	}
@@ -67,7 +83,7 @@ final class SyncQueue {
 
 	/** Toglie tutti gli eventi in coda. */
 	public static function clear(): void {
-		foreach ( array( self::POST, self::ALL, self::CONFIG ) as $hook ) {
+		foreach ( array( self::POST, self::ALL, self::CONFIG, self::EVALUATE ) as $hook ) {
 			wp_unschedule_hook( $hook );
 		}
 	}
@@ -143,12 +159,24 @@ final class SyncQueue {
 	}
 
 	/**
-	 * Invia i prompt.
+	 * Valuta i tipi scelti.
+	 *
+	 * @param int $attempt Tentativo.
+	 */
+	public function run_evaluate( int $attempt = 1 ): void {
+		$result = $this->evaluator->run();
+		if ( is_wp_error( $result ) ) {
+			self::retry( self::EVALUATE, array( $attempt + 1 ), $attempt, $result );
+		}
+	}
+
+	/**
+	 * Invia la configurazione.
 	 *
 	 * @param int $attempt Tentativo.
 	 */
 	public function run_config( int $attempt = 1 ): void {
-		$result = $this->client->put_config( Settings::prompts() );
+		$result = $this->client->put_config( Settings::remote_config() );
 		if ( is_wp_error( $result ) ) {
 			self::retry( self::CONFIG, array( $attempt + 1 ), $attempt, $result );
 		}

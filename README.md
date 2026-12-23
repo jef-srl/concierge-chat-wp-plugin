@@ -15,10 +15,29 @@ Prima bozza: il backend reale non esiste ancora, si sviluppa con [aidapt-api-moc
    ```
 
 3. In **Aidapt Chat → Licenza e shortcode** inserisci `AIDAPT-DEMO-ACTIVE`.
-4. In **Knowledge** abilita i tipi di contenuto, salva e premi **Sincronizza tutto**.
+4. In **Knowledge** abilita i tipi di contenuto e salva. Dopo qualche secondo ricarica la pagina, leggi la valutazione e premi **Conferma e sincronizza**.
 5. Inserisci `[aidapt_chat]` in una pagina.
 
 Con `wp-env` il browser non raggiunge `host.docker.internal` su tutti i sistemi: se la chat non si carica, aggiungi quel nome al file hosts, puntandolo a `127.0.0.1`.
+
+## Configurazione da wp-config.php
+
+| Costante | A cosa serve |
+|---|---|
+| `AIDAPT_CHAT_API_URL` | Sostituisce l'indirizzo delle API scritto nel codice |
+| `AIDAPT_CHAT_LICENSE_KEY` | Sostituisce il codice di licenza salvato nel pannello |
+
+L'indirizzo predefinito è `ApiClient::DEFAULT_URL`. Ora è un segnaposto e va cambiato quando Aidapt comunica quello di produzione.
+
+## Valutazione e conferma
+
+Quando si salva la knowledge, `Evaluator` manda ad Aidapt fino a tre esempi per tipo: uno corto, uno medio e uno lungo. Il pannello mostra il giudizio di qualità, i token e il peso stimati per ogni tipo e in totale. Nessun contenuto entra nella knowledge finché il suo tipo non è confermato.
+
+Aidapt misura gli esempi e il plugin proietta il peso su tutto il tipo, usando la lunghezza media dei post. I custom field molto diversi da un contenuto all'altro restano fuori dal calcolo. Il peso reale, dopo la sincronizzazione, è nella scheda **Abbonamento**.
+
+## Lingue
+
+Per ora si invia solo la lingua principale. Ogni documento ha già un `translation_group`, l'ID del post nella lingua principale: quando arriveranno le traduzioni, ogni lingua sarà un documento a sé con lo stesso gruppo.
 
 ## Come funziona
 

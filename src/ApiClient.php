@@ -1,11 +1,11 @@
 <?php
 /**
- * Client delle API Aidapt.
+ * Client delle API del servizio.
  *
- * @package AidaptChat
+ * @package ConciergeChat
  */
 
-namespace Aidapt\Chat;
+namespace ConciergeChat;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -15,16 +15,16 @@ final class ApiClient {
 	/** Indirizzo di produzione. Segnaposto: .invalid non esiste mai, da sostituire prima del rilascio. */
 	private const DEFAULT_URL = 'https://api.example.invalid/api';
 
-	/** Indirizzo base delle API, senza barra finale. AIDAPT_CHAT_API_URL in wp-config.php lo sostituisce. */
+	/** Indirizzo base delle API, senza barra finale. CONCIERGE_CHAT_API_URL in wp-config.php lo sostituisce. */
 	public static function base_url(): string {
-		$url = defined( 'AIDAPT_CHAT_API_URL' ) ? (string) AIDAPT_CHAT_API_URL : self::DEFAULT_URL;
+		$url = defined( 'CONCIERGE_CHAT_API_URL' ) ? (string) CONCIERGE_CHAT_API_URL : self::DEFAULT_URL;
 
 		/**
 		 * Filtra l'indirizzo base delle API.
 		 *
 		 * @param string $url Indirizzo base.
 		 */
-		return untrailingslashit( (string) apply_filters( 'aidapt_chat_api_url', $url ) );
+		return untrailingslashit( (string) apply_filters( 'concierge_chat_api_url', $url ) );
 	}
 
 	/**
@@ -84,7 +84,7 @@ final class ApiClient {
 	public static function is_retryable( \WP_Error $error ): bool {
 		$status = (int) ( $error->get_error_data()['status'] ?? 0 );
 		// 0 = errore di rete. I problemi di configurazione non passano da soli.
-		return 'aidapt_not_configured' !== $error->get_error_code() && ( 0 === $status || 429 === $status || $status >= 500 );
+		return 'concierge_chat_not_configured' !== $error->get_error_code() && ( 0 === $status || 429 === $status || $status >= 500 );
 	}
 
 	/**
@@ -99,23 +99,23 @@ final class ApiClient {
 		$base = self::base_url();
 		$key  = Settings::license_key();
 		if ( '' === $key ) {
-			return new \WP_Error( 'aidapt_not_configured', __( 'Manca il codice di licenza.', 'aidapt-chat' ) );
+			return new \WP_Error( 'concierge_chat_not_configured', __( 'Manca il codice di licenza.', 'concierge-chat' ) );
 		}
 
 		$args = array(
 			'method'  => $method,
 			'timeout' => 20,
 			'headers' => array(
-				'Authorization' => 'Bearer ' . $key,
-				'Accept'        => 'application/json',
-				'X-Aidapt-Site' => home_url( '/' ),
-				'User-Agent'    => 'AidaptChat/' . AIDAPT_CHAT_VERSION . '; WordPress/' . get_bloginfo( 'version' ),
+				'Authorization'    => 'Bearer ' . $key,
+				'Accept'           => 'application/json',
+				'X-Concierge-Site' => home_url( '/' ),
+				'User-Agent'       => 'ConciergeChat/' . CONCIERGE_CHAT_VERSION . '; WordPress/' . get_bloginfo( 'version' ),
 			),
 		);
 		if ( null !== $body ) {
 			$json = wp_json_encode( $body );
 			if ( false === $json ) {
-				return new \WP_Error( 'aidapt_encoding', __( 'Contenuto non convertibile in JSON.', 'aidapt-chat' ), array( 'status' => 422 ) );
+				return new \WP_Error( 'concierge_chat_encoding', __( 'Contenuto non convertibile in JSON.', 'concierge-chat' ), array( 'status' => 422 ) );
 			}
 			$args['headers']['Content-Type'] = 'application/json';
 			$args['body']                    = $json;
@@ -132,9 +132,9 @@ final class ApiClient {
 			return is_array( $data ) ? $data : array();
 		}
 		return new \WP_Error(
-			'aidapt_' . sanitize_key( $data['error']['code'] ?? 'http_error' ),
+			'concierge_chat_' . sanitize_key( $data['error']['code'] ?? 'http_error' ),
 			/* translators: %d: codice di stato HTTP. */
-			sanitize_text_field( $data['error']['message'] ?? sprintf( __( 'Le API Aidapt hanno risposto con lo stato %d.', 'aidapt-chat' ), $status ) ),
+			sanitize_text_field( $data['error']['message'] ?? sprintf( __( 'Il servizio ha risposto con lo stato %d.', 'concierge-chat' ), $status ) ),
 			array( 'status' => $status )
 		);
 	}

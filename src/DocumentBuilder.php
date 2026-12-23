@@ -2,10 +2,10 @@
 /**
  * Costruzione del documento da inviare.
  *
- * @package AidaptChat
+ * @package ConciergeChat
  */
 
-namespace Aidapt\Chat;
+namespace ConciergeChat;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -61,7 +61,7 @@ final class DocumentBuilder {
 		 * @param array<string, mixed> $document Documento.
 		 * @param \WP_Post             $post     Post.
 		 */
-		return (array) apply_filters( 'aidapt_chat_document', $document, $post );
+		return (array) apply_filters( 'concierge_chat_document', $document, $post );
 	}
 
 	/**

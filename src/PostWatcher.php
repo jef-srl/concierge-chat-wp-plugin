@@ -2,10 +2,10 @@
 /**
  * Osserva pubblicazioni, modifiche ed eliminazioni.
  *
- * @package AidaptChat
+ * @package ConciergeChat
  */
 
-namespace Aidapt\Chat;
+namespace ConciergeChat;
 
 defined( 'ABSPATH' ) || exit;
 

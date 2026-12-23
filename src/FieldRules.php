@@ -2,10 +2,10 @@
 /**
  * Regole di selezione dei custom field.
  *
- * @package AidaptChat
+ * @package ConciergeChat
  */
 
-namespace Aidapt\Chat;
+namespace ConciergeChat;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -56,7 +56,7 @@ final class FieldRules {
 	 * @param string $value Valore grezzo.
 	 */
 	public static function is_internal( string $key, string $value ): bool {
-		return (bool) preg_match( '/^_(aidapt_chat|edit_|wp_|elementor|wpb_|oembed|encloseme|pingme)/', $key )
+		return (bool) preg_match( '/^_(concierge_chat|edit_|wp_|elementor|wpb_|oembed|encloseme|pingme)/', $key )
 			// ACF salva accanto a ogni campo il riferimento alla sua definizione.
 			|| ( str_starts_with( $key, '_' ) && preg_match( '/^field_\w+$/', $value ) );
 	}

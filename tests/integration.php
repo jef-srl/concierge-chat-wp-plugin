@@ -1,22 +1,22 @@
 <?php
 /**
- * Prova il plugin su un WordPress vero, collegato ad aidapt-api-mock.
+ * Prova il plugin su un WordPress vero, collegato ad concierge-chat-api-mock.
  *
  * Uso: WP_LOAD=/percorso/wp-load.php php tests/integration.php
  * Crea ed elimina contenuti: usare solo un sito di sviluppo.
  *
- * @package AidaptChat
+ * @package ConciergeChat
  */
 
 // phpcs:disable
 
-use Aidapt\Chat\Account;
-use Aidapt\Chat\ApiClient;
-use Aidapt\Chat\Evaluator;
-use Aidapt\Chat\FieldSampler;
-use Aidapt\Chat\Settings;
-use Aidapt\Chat\Syncer;
-use Aidapt\Chat\SyncQueue;
+use ConciergeChat\Account;
+use ConciergeChat\ApiClient;
+use ConciergeChat\Evaluator;
+use ConciergeChat\FieldSampler;
+use ConciergeChat\Settings;
+use ConciergeChat\Syncer;
+use ConciergeChat\SyncQueue;
 
 // Evita che gli eventi partano da soli: li esegue run_queue().
 define( 'DISABLE_WP_CRON', true );
@@ -41,7 +41,7 @@ function run_queue(): int {
 		$found = false;
 		foreach ( _get_cron_array() as $time => $hooks ) {
 			foreach ( $hooks as $hook => $events ) {
-				foreach ( $time <= time() && str_starts_with( $hook, 'aidapt_chat_' ) ? $events : array() as $event ) {
+				foreach ( $time <= time() && str_starts_with( $hook, 'concierge_chat_' ) ? $events : array() as $event ) {
 					wp_unschedule_event( $time, $hook, $event['args'] );
 					do_action_ref_array( $hook, $event['args'] );
 					$found = true;
@@ -56,7 +56,7 @@ function run_queue(): int {
 
 /** Legge un'API del mock con la licenza corrente. */
 function api( string $path ): array {
-	$response = wp_remote_get( ApiClient::base_url() . $path, array( 'headers' => array( 'Authorization' => 'Bearer ' . Settings::license_key(), 'X-Aidapt-Site' => home_url( '/' ) ) ) );
+	$response = wp_remote_get( ApiClient::base_url() . $path, array( 'headers' => array( 'Authorization' => 'Bearer ' . Settings::license_key(), 'X-Concierge-Site' => home_url( '/' ) ) ) );
 	return array( wp_remote_retrieve_response_code( $response ), json_decode( wp_remote_retrieve_body( $response ), true ) );
 }
 
@@ -69,7 +69,7 @@ register_post_type( 'corso', array( 'public' => true, 'label' => 'Corsi', 'suppo
 register_taxonomy( 'livello', 'corso', array( 'label' => 'Livelli' ) );
 add_shortcode( 'prova_render', static fn(): string => is_singular( 'corso' ) ? '<strong>Reso per ' . get_the_ID() . '</strong>' : 'NO' );
 
-update_option( Settings::LICENSE, 'AIDAPT-DEMO-ACTIVE' );
+update_option( Settings::LICENSE, 'CONCIERGE-DEMO-ACTIVE' );
 check( 'la licenza si verifica al salvataggio', 'active' === ( new Account( new ApiClient() ) )->stored()['data']['status'] );
 
 $old = wp_insert_post( array( 'post_type' => 'corso', 'post_status' => 'publish', 'post_title' => 'Vecchio', 'post_content' => 'Già presente' ) );
@@ -100,7 +100,7 @@ check( 'prima della conferma non parte nulla', 0 === api( '/v1/documents' )[1]['
 Settings::confirm();
 run_queue();
 check( 'dopo la conferma arrivano i prompt per tipo', 'Corsi in aula' === array_column( api( '/v1/config' )[1]['content_types'], 'prompt', 'name' )['corso'] );
-check( 'i prompt arrivano ad Aidapt', 'Una scuola di "decorazione"' === api( '/v1/config' )[1]['prompts']['site'] );
+check( 'i prompt arrivano al servizio', 'Una scuola di "decorazione"' === api( '/v1/config' )[1]['prompts']['site'] );
 
 // Non $id: setup_postdata() sovrascrive la globale con quel nome.
 $course = wp_insert_post(
@@ -108,7 +108,7 @@ $course = wp_insert_post(
 		'post_type'    => 'corso',
 		'post_status'  => 'draft',
 		'post_title'   => 'Stucco & Calce',
-		'post_content' => "<!-- wp:paragraph --><p>Prima riga</p><!-- /wp:paragraph -->[prova_render][aidapt_chat]",
+		'post_content' => "<!-- wp:paragraph --><p>Prima riga</p><!-- /wp:paragraph -->[prova_render][concierge_chat]",
 	)
 );
 $meta = array( 'durata' => '8 ore', '_durata' => 'field_abc123', 'orari_0_giorno' => 'lunedì', '_orari_0_giorno' => 'field_def456', 'orari_1_giorno' => 'martedì', 'segreto' => 'non inviare' );
@@ -125,7 +125,7 @@ check( 'la pubblicazione crea un solo evento', 1 === run_queue() );
 [ , $doc ] = api( "/v1/documents/$course" );
 check( 'titolo e testo sono puliti', 'Stucco & Calce' === $doc['title'] && str_contains( $doc['content']['text'], 'Prima riga' ) );
 check( 'lo shortcode è renderizzato nel contesto del post', str_contains( $doc['content']['html'], "Reso per $course" ) );
-check( 'la chat non entra nel contenuto', ! str_contains( $doc['content']['html'], 'aidapt' ) );
+check( 'la chat non entra nel contenuto', ! str_contains( $doc['content']['html'], 'concierge' ) );
 check( 'arrivano solo i campi scelti', array( 'durata' => '8 ore', 'orari_0_giorno' => 'lunedì', 'orari_1_giorno' => 'martedì' ) === $doc['fields'] );
 check( 'il documento ha la lingua e l\'ID di correlazione', (string) $course === $doc['translation_group'] && '' !== $doc['language'] );
 check( 'arrivano le tassonomie', 'Base' === $doc['taxonomies'][0]['terms'][0]['name'] );
@@ -190,9 +190,9 @@ Settings::confirm();
 wp_update_post( array( 'ID' => $course ) );
 run_queue();
 
-$html   = do_shortcode( '[aidapt_chat]' );
-$before = implode( '', wp_scripts()->get_data( 'aidapt-chat-widget', 'before' ) ?: array() );
-check( 'lo shortcode carica il widget senza esporre la licenza', str_contains( $html, 'data-aidapt-chat' ) && str_contains( $before, 'pk_demo_active' ) && ! str_contains( $before, 'AIDAPT-DEMO' ) );
+$html   = do_shortcode( '[concierge_chat]' );
+$before = implode( '', wp_scripts()->get_data( 'concierge-chat-widget', 'before' ) ?: array() );
+check( 'lo shortcode carica il widget senza esporre la licenza', str_contains( $html, 'data-concierge-chat' ) && str_contains( $before, 'pk_demo_active' ) && ! str_contains( $before, 'CONCIERGE-DEMO' ) );
 
 $down = static fn() => new WP_Error( 'http_request_failed', 'giù' );
 add_filter( 'pre_http_request', $down );
@@ -208,8 +208,8 @@ check( 'anche la valutazione riprova', 'pending' === $pending && false !== wp_ne
 check( 'un errore di rete non spegne la chat', null !== ( new Account( new ApiClient() ) )->widget() );
 
 SyncQueue::clear();
-update_option( Settings::LICENSE, 'AIDAPT-DEMO-EXPIRED' );
-check( 'con la licenza scaduta la chat non compare', '' === do_shortcode( '[aidapt_chat]' ) );
+update_option( Settings::LICENSE, 'CONCIERGE-DEMO-EXPIRED' );
+check( 'con la licenza scaduta la chat non compare', '' === do_shortcode( '[concierge_chat]' ) );
 wp_delete_post( $course, true );
 SyncQueue::clear();
 

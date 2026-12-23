@@ -2,23 +2,23 @@
 /**
  * Coda di sincronizzazione su WP-Cron.
  *
- * @package AidaptChat
+ * @package ConciergeChat
  */
 
-namespace Aidapt\Chat;
+namespace ConciergeChat;
 
 defined( 'ABSPATH' ) || exit;
 
 /** Eventi una tantum: singolo post, tutti i contenuti, configurazione, valutazioni. */
 final class SyncQueue {
 
-	public const POST     = 'aidapt_chat_sync_post';
-	public const ALL      = 'aidapt_chat_sync_all';
-	public const CONFIG   = 'aidapt_chat_push_config';
-	public const EVALUATE = 'aidapt_chat_evaluate';
+	public const POST     = 'concierge_chat_sync_post';
+	public const ALL      = 'concierge_chat_sync_all';
+	public const CONFIG   = 'concierge_chat_push_config';
+	public const EVALUATE = 'concierge_chat_evaluate';
 
 	/** Esito dell'ultima sincronizzazione completa, mostrato nel pannello. */
-	public const PROGRESS = 'aidapt_chat_sync_progress';
+	public const PROGRESS = 'concierge_chat_sync_progress';
 
 	private const BATCH        = 20;
 	private const MAX_SECONDS  = 20;
@@ -154,7 +154,7 @@ final class SyncQueue {
 	 * @param \WP_Error $error Errore.
 	 */
 	private static function is_blocking( \WP_Error $error ): bool {
-		return 'aidapt_not_configured' === $error->get_error_code()
+		return 'concierge_chat_not_configured' === $error->get_error_code()
 			|| in_array( (int) ( $error->get_error_data()['status'] ?? 0 ), array( 401, 402, 403 ), true );
 	}
 

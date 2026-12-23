@@ -2,21 +2,21 @@
 /**
  * Lettura e sanificazione delle impostazioni.
  *
- * @package AidaptChat
+ * @package ConciergeChat
  */
 
-namespace Aidapt\Chat;
+namespace ConciergeChat;
 
 defined( 'ABSPATH' ) || exit;
 
 /** Opzioni separate, una per scheda del pannello, più i tipi confermati. */
 final class Settings {
 
-	public const KNOWLEDGE = 'aidapt_chat_knowledge';
-	public const LICENSE   = 'aidapt_chat_license';
-	public const PROMPTS   = 'aidapt_chat_prompts';
+	public const KNOWLEDGE = 'concierge_chat_knowledge';
+	public const LICENSE   = 'concierge_chat_license';
+	public const PROMPTS   = 'concierge_chat_prompts';
 	/** Tipi confermati dopo la valutazione: solo questi si inviano. */
-	public const CONFIRMED = 'aidapt_chat_confirmed';
+	public const CONFIRMED = 'concierge_chat_confirmed';
 
 	/** Le pagine fanno sempre parte della knowledge, ma si configurano come gli altri tipi. */
 	public const ALWAYS_ON = 'page';
@@ -40,7 +40,7 @@ final class Settings {
 		 *
 		 * @param array<string, \WP_Post_Type> $types Tipi di contenuto per nome.
 		 */
-		return (array) apply_filters( 'aidapt_chat_available_types', $types );
+		return (array) apply_filters( 'concierge_chat_available_types', $types );
 	}
 
 	/**
@@ -68,10 +68,10 @@ final class Settings {
 		return is_array( $saved ) ? $saved : array();
 	}
 
-	/** Codice di licenza, stringa vuota se non impostato. AIDAPT_CHAT_LICENSE_KEY in wp-config.php lo sostituisce. */
+	/** Codice di licenza, stringa vuota se non impostato. CONCIERGE_CHAT_LICENSE_KEY in wp-config.php lo sostituisce. */
 	public static function license_key(): string {
-		if ( defined( 'AIDAPT_CHAT_LICENSE_KEY' ) ) {
-			return (string) AIDAPT_CHAT_LICENSE_KEY;
+		if ( defined( 'CONCIERGE_CHAT_LICENSE_KEY' ) ) {
+			return (string) CONCIERGE_CHAT_LICENSE_KEY;
 		}
 		return (string) get_option( self::LICENSE, '' );
 	}
@@ -86,7 +86,7 @@ final class Settings {
 	}
 
 	/**
-	 * Configurazione inviata ad Aidapt: prompt generali e prompt dei tipi confermati.
+	 * Configurazione inviata al servizio: prompt generali e prompt dei tipi confermati.
 	 *
 	 * @return array{prompts: array<string, string>, content_types: array<int, array<string, string>>}
 	 */
@@ -150,7 +150,7 @@ final class Settings {
 		 * @param bool     $eligible Esito calcolato dalle impostazioni.
 		 * @param \WP_Post $post     Post valutato.
 		 */
-		return (bool) apply_filters( 'aidapt_chat_is_eligible', $eligible, $post );
+		return (bool) apply_filters( 'concierge_chat_is_eligible', $eligible, $post );
 	}
 
 	/**

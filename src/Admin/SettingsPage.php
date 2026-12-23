@@ -2,26 +2,26 @@
 /**
  * Pannello del plugin.
  *
- * @package AidaptChat
+ * @package ConciergeChat
  */
 
-namespace Aidapt\Chat\Admin;
+namespace ConciergeChat\Admin;
 
-use Aidapt\Chat\Account;
-use Aidapt\Chat\Evaluator;
-use Aidapt\Chat\FieldRules;
-use Aidapt\Chat\FieldSampler;
-use Aidapt\Chat\Settings;
-use Aidapt\Chat\Shortcode;
-use Aidapt\Chat\SyncQueue;
+use ConciergeChat\Account;
+use ConciergeChat\Evaluator;
+use ConciergeChat\FieldRules;
+use ConciergeChat\FieldSampler;
+use ConciergeChat\Settings;
+use ConciergeChat\Shortcode;
+use ConciergeChat\SyncQueue;
 
 defined( 'ABSPATH' ) || exit;
 
 /** Quattro schede: knowledge, risposte, licenza, abbonamento. */
 final class SettingsPage {
 
-	private const SLUG   = 'aidapt-chat';
-	private const ACTION = 'aidapt_chat_action';
+	private const SLUG   = 'concierge-chat';
+	private const ACTION = 'concierge_chat_action';
 
 	/**
 	 * Costruttore.
@@ -37,28 +37,28 @@ final class SettingsPage {
 		add_action( 'admin_init', array( $this, 'settings' ) );
 		add_action( 'admin_post_' . self::ACTION, array( $this, 'action' ) );
 		add_filter(
-			'plugin_action_links_' . plugin_basename( AIDAPT_CHAT_FILE ),
-			static fn( array $links ): array => array_merge( array( '<a href="' . esc_url( self::url( 'knowledge' ) ) . '">' . esc_html__( 'Impostazioni', 'aidapt-chat' ) . '</a>' ), $links )
+			'plugin_action_links_' . plugin_basename( CONCIERGE_CHAT_FILE ),
+			static fn( array $links ): array => array_merge( array( '<a href="' . esc_url( self::url( 'knowledge' ) ) . '">' . esc_html__( 'Impostazioni', 'concierge-chat' ) . '</a>' ), $links )
 		);
 	}
 
 	/** Voce di menu. */
 	public function menu(): void {
-		add_menu_page( 'Aidapt Chat', 'Aidapt Chat', 'manage_options', self::SLUG, array( $this, 'page' ), 'dashicons-format-chat', 80 );
+		add_menu_page( 'Concierge Chat', 'Concierge Chat', 'manage_options', self::SLUG, array( $this, 'page' ), 'dashicons-format-chat', 80 );
 	}
 
 	/** Un gruppo per scheda, così salvarne una non tocca le altre. */
 	public function settings(): void {
-		register_setting( 'aidapt_chat_knowledge', Settings::KNOWLEDGE, array( 'type' => 'array', 'sanitize_callback' => array( Settings::class, 'sanitize_knowledge' ) ) );
-		register_setting( 'aidapt_chat_license', Settings::LICENSE, array( 'type' => 'string', 'sanitize_callback' => array( Settings::class, 'sanitize_license' ) ) );
-		register_setting( 'aidapt_chat_prompts', Settings::PROMPTS, array( 'type' => 'array', 'sanitize_callback' => array( Settings::class, 'sanitize_prompts' ) ) );
+		register_setting( 'concierge_chat_knowledge', Settings::KNOWLEDGE, array( 'type' => 'array', 'sanitize_callback' => array( Settings::class, 'sanitize_knowledge' ) ) );
+		register_setting( 'concierge_chat_license', Settings::LICENSE, array( 'type' => 'string', 'sanitize_callback' => array( Settings::class, 'sanitize_license' ) ) );
+		register_setting( 'concierge_chat_prompts', Settings::PROMPTS, array( 'type' => 'array', 'sanitize_callback' => array( Settings::class, 'sanitize_prompts' ) ) );
 	}
 
 	/** Pulsanti del pannello. */
 	public function action(): void {
 		check_admin_referer( self::ACTION );
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Permessi insufficienti.', 'aidapt-chat' ), 403 );
+			wp_die( esc_html__( 'Permessi insufficienti.', 'concierge-chat' ), 403 );
 		}
 		$do = sanitize_key( $_POST['do'] ?? '' );
 		if ( 'sync' === $do ) {
@@ -76,16 +76,16 @@ final class SettingsPage {
 	/** Pagina con le schede. */
 	public function page(): void {
 		$tabs = array(
-			'knowledge' => __( 'Knowledge', 'aidapt-chat' ),
-			'prompts'   => __( 'Risposte', 'aidapt-chat' ),
-			'license'   => __( 'Licenza e shortcode', 'aidapt-chat' ),
-			'account'   => __( 'Abbonamento', 'aidapt-chat' ),
+			'knowledge' => __( 'Knowledge', 'concierge-chat' ),
+			'prompts'   => __( 'Risposte', 'concierge-chat' ),
+			'license'   => __( 'Licenza e shortcode', 'concierge-chat' ),
+			'account'   => __( 'Abbonamento', 'concierge-chat' ),
 		);
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Solo navigazione.
 		$current = sanitize_key( $_GET['tab'] ?? '' );
 		$current = isset( $tabs[ $current ] ) ? $current : 'knowledge';
 
-		echo '<div class="wrap"><h1>Aidapt Chat</h1>';
+		echo '<div class="wrap"><h1>Concierge Chat</h1>';
 		settings_errors();
 		echo '<nav class="nav-tab-wrapper">';
 		foreach ( $tabs as $tab => $label ) {
@@ -99,9 +99,9 @@ final class SettingsPage {
 	/** Scheda Knowledge. */
 	private function knowledge(): void {
 		$saved = Settings::knowledge();
-		echo '<p>' . esc_html__( 'Scegli i contenuti che il chatbot può usare per rispondere.', 'aidapt-chat' ) . '</p>';
+		echo '<p>' . esc_html__( 'Scegli i contenuti che il chatbot può usare per rispondere.', 'concierge-chat' ) . '</p>';
 		echo '<form method="post" action="options.php">';
-		settings_fields( 'aidapt_chat_knowledge' );
+		settings_fields( 'concierge_chat_knowledge' );
 		foreach ( Settings::available_types() as $type ) {
 			$this->type_row( $type, $saved[ $type->name ] ?? null );
 		}
@@ -120,27 +120,27 @@ final class SettingsPage {
 	 */
 	private function evaluation( array $saved ): void {
 		$ratings  = array(
-			'good' => __( 'Buona', 'aidapt-chat' ),
-			'fair' => __( 'Da migliorare', 'aidapt-chat' ),
-			'poor' => __( 'Insufficiente', 'aidapt-chat' ),
+			'good' => __( 'Buona', 'concierge-chat' ),
+			'fair' => __( 'Da migliorare', 'concierge-chat' ),
+			'poor' => __( 'Insufficiente', 'concierge-chat' ),
 		);
 		$messages = array(
-			'pending' => __( 'Valutazione in corso: ricarica la pagina tra qualche secondo.', 'aidapt-chat' ),
-			'empty'   => __( 'Nessun contenuto da inviare.', 'aidapt-chat' ),
+			'pending' => __( 'Valutazione in corso: ricarica la pagina tra qualche secondo.', 'concierge-chat' ),
+			'empty'   => __( 'Nessun contenuto da inviare.', 'concierge-chat' ),
 		);
 		$headings = array(
-			__( 'Tipo', 'aidapt-chat' ),
-			__( 'Qualità', 'aidapt-chat' ),
-			__( 'Esempi', 'aidapt-chat' ),
-			__( 'Contenuti', 'aidapt-chat' ),
-			__( 'Token stimati', 'aidapt-chat' ),
-			__( 'Peso stimato', 'aidapt-chat' ),
+			__( 'Tipo', 'concierge-chat' ),
+			__( 'Qualità', 'concierge-chat' ),
+			__( 'Esempi', 'concierge-chat' ),
+			__( 'Contenuti', 'concierge-chat' ),
+			__( 'Token stimati', 'concierge-chat' ),
+			__( 'Peso stimato', 'concierge-chat' ),
 		);
 		$results  = Evaluator::results();
 		$total    = array( 'documents' => 0, 'tokens' => 0, 'bytes' => 0 );
 
-		echo '<hr><h2>' . esc_html__( 'Valutazione e stima', 'aidapt-chat' ) . '</h2>';
-		echo '<p>' . esc_html__( 'Per ogni tipo Aidapt valuta fino a tre esempi, corti e lunghi. Il peso totale è una stima basata su quegli esempi.', 'aidapt-chat' ) . '</p>';
+		echo '<hr><h2>' . esc_html__( 'Valutazione e stima', 'concierge-chat' ) . '</h2>';
+		echo '<p>' . esc_html__( 'Per ogni tipo si valutano fino a tre esempi, corti e lunghi. Il peso totale è una stima basata su quegli esempi.', 'concierge-chat' ) . '</p>';
 		echo '<table class="widefat striped"><thead><tr>';
 		foreach ( $headings as $heading ) {
 			echo '<th scope="col">' . esc_html( $heading ) . '</th>';
@@ -160,7 +160,7 @@ final class SettingsPage {
 			echo '<td><strong>' . esc_html( $ratings[ $result['data']['rating'] ] ?? $result['data']['rating'] ) . '</strong></td><td>';
 			foreach ( $result['data']['samples'] as $sample ) {
 				/* translators: 1: titolo, 2: token. */
-				echo '<p style="margin:0 0 4px">' . esc_html( sprintf( __( '%1$s: %2$s token', 'aidapt-chat' ), $sample['title'], number_format_i18n( (int) $sample['tokens'] ) ) );
+				echo '<p style="margin:0 0 4px">' . esc_html( sprintf( __( '%1$s: %2$s token', 'concierge-chat' ), $sample['title'], number_format_i18n( (int) $sample['tokens'] ) ) );
 				foreach ( $sample['issues'] as $issue ) {
 					echo '<br><span class="description">' . esc_html( $issue['message'] ) . '</span>';
 				}
@@ -170,10 +170,10 @@ final class SettingsPage {
 			self::size_cells( $estimate );
 			echo '</tr>';
 		}
-		echo '</tbody><tfoot><tr><th scope="row" colspan="3">' . esc_html__( 'Totale', 'aidapt-chat' ) . '</th>';
+		echo '</tbody><tfoot><tr><th scope="row" colspan="3">' . esc_html__( 'Totale', 'concierge-chat' ) . '</th>';
 		self::size_cells( $total );
 		echo '</tr></tfoot></table><br>';
-		self::action_button( 'evaluate', __( 'Valuta di nuovo', 'aidapt-chat' ) );
+		self::action_button( 'evaluate', __( 'Valuta di nuovo', 'concierge-chat' ) );
 	}
 
 	/**
@@ -183,23 +183,23 @@ final class SettingsPage {
 	 */
 	private function sync( array $saved ): void {
 		$pending = array_diff( array_keys( $saved ), Settings::confirmed() );
-		echo '<h2>' . esc_html__( 'Sincronizzazione', 'aidapt-chat' ) . '</h2>';
-		echo '<p>' . esc_html__( 'I contenuti di un tipo si inviano solo dopo la conferma. Da quel momento pubblicazioni e modifiche partono da sole.', 'aidapt-chat' ) . '</p>';
+		echo '<h2>' . esc_html__( 'Sincronizzazione', 'concierge-chat' ) . '</h2>';
+		echo '<p>' . esc_html__( 'I contenuti di un tipo si inviano solo dopo la conferma. Da quel momento pubblicazioni e modifiche partono da sole.', 'concierge-chat' ) . '</p>';
 		if ( $pending ) {
 			/* translators: %s: elenco di tipi di contenuto. */
-			echo '<p><strong>' . esc_html( sprintf( __( 'Da confermare: %s', 'aidapt-chat' ), implode( ', ', array_map( array( self::class, 'type_label' ), $pending ) ) ) ) . '</strong></p>';
+			echo '<p><strong>' . esc_html( sprintf( __( 'Da confermare: %s', 'concierge-chat' ), implode( ', ', array_map( array( self::class, 'type_label' ), $pending ) ) ) ) . '</strong></p>';
 		}
 		$progress = get_option( SyncQueue::PROGRESS );
 		if ( is_array( $progress ) ) {
 			$labels = array(
-				'running' => __( 'In corso', 'aidapt-chat' ),
-				'done'    => __( 'Completata', 'aidapt-chat' ),
-				'stopped' => __( 'Interrotta', 'aidapt-chat' ),
+				'running' => __( 'In corso', 'concierge-chat' ),
+				'done'    => __( 'Completata', 'concierge-chat' ),
+				'stopped' => __( 'Interrotta', 'concierge-chat' ),
 			);
 			/* translators: 1: stato, 2: contenuti elaborati, 3: errori, 4: ultimo errore. */
-			echo '<p>' . esc_html( trim( sprintf( __( '%1$s: %2$d contenuti elaborati, %3$d errori. %4$s', 'aidapt-chat' ), $labels[ $progress['state'] ] ?? '', $progress['done'], $progress['errors'], $progress['message'] ) ) ) . '</p>';
+			echo '<p>' . esc_html( trim( sprintf( __( '%1$s: %2$d contenuti elaborati, %3$d errori. %4$s', 'concierge-chat' ), $labels[ $progress['state'] ] ?? '', $progress['done'], $progress['errors'], $progress['message'] ) ) ) . '</p>';
 		}
-		self::action_button( 'sync', $pending ? __( 'Conferma e sincronizza', 'aidapt-chat' ) : __( 'Sincronizza tutto', 'aidapt-chat' ), 'primary' );
+		self::action_button( 'sync', $pending ? __( 'Conferma e sincronizza', 'concierge-chat' ) : __( 'Sincronizza tutto', 'concierge-chat' ), 'primary' );
 	}
 
 	/**
@@ -229,32 +229,32 @@ final class SettingsPage {
 		echo '<div class="card" style="max-width:none"><h2 class="title" style="margin-top:0">';
 		printf( '<input type="hidden" name="%s[form]" value="1">', esc_attr( $name ) );
 		printf( '<label><input type="checkbox" name="%s[enabled]" value="1" %s %s> %s</label> <code>%s</code></h2>', esc_attr( $name ), checked( $enabled, true, false ), disabled( $always, true, false ), esc_html( $type->labels->name ), esc_html( $type->name ) );
-		printf( '<details%s><summary>%s</summary>', $enabled ? ' open' : '', esc_html__( 'Prompt, stati, tassonomie e custom field', 'aidapt-chat' ) );
+		printf( '<details%s><summary>%s</summary>', $enabled ? ' open' : '', esc_html__( 'Prompt, stati, tassonomie e custom field', 'concierge-chat' ) );
 
 		if ( $always ) {
-			echo '<p class="description">' . esc_html__( 'Le pagine fanno sempre parte della knowledge.', 'aidapt-chat' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'Le pagine fanno sempre parte della knowledge.', 'concierge-chat' ) . '</p>';
 		}
 		printf(
 			'<p><label><strong>%s</strong><br><textarea name="%s[prompt]" rows="3" class="large-text">%s</textarea></label></p>',
-			esc_html__( 'Prompt: cosa rappresenta questo tipo di contenuto', 'aidapt-chat' ),
+			esc_html__( 'Prompt: cosa rappresenta questo tipo di contenuto', 'concierge-chat' ),
 			esc_attr( $name ),
 			esc_textarea( $config['prompt'] )
 		);
-		self::checkboxes( __( 'Stati', 'aidapt-chat' ), $name . '[statuses][]', Settings::available_statuses(), $config['statuses'] );
-		echo '<p class="description">' . esc_html__( 'Attenzione: il chatbot può rivelare ai visitatori anche i contenuti non pubblicati che includi.', 'aidapt-chat' ) . '</p>';
+		self::checkboxes( __( 'Stati', 'concierge-chat' ), $name . '[statuses][]', Settings::available_statuses(), $config['statuses'] );
+		echo '<p class="description">' . esc_html__( 'Attenzione: il chatbot può rivelare ai visitatori anche i contenuti non pubblicati che includi.', 'concierge-chat' ) . '</p>';
 
 		$taxonomies = wp_list_pluck( get_object_taxonomies( $type->name, 'objects' ), 'label' );
-		self::checkboxes( __( 'Tassonomie', 'aidapt-chat' ), $name . '[taxonomies][]', $taxonomies, $config['taxonomies'] );
+		self::checkboxes( __( 'Tassonomie', 'concierge-chat' ), $name . '[taxonomies][]', $taxonomies, $config['taxonomies'] );
 
 		$fields = array();
 		foreach ( $samples as $key => $example ) {
 			$fields[ $key ] = $key . ' (' . wp_html_excerpt( $example, 40, '…' ) . ')';
 		}
-		self::checkboxes( __( 'Custom field per nome esatto', 'aidapt-chat' ), $name . '[fields][]', $fields, $config['fields'] );
-		self::textarea( $name . '[fields_extra]', __( 'Altri nomi, uno per riga', 'aidapt-chat' ), array_diff( $config['fields'], array_map( 'strval', array_keys( $fields ) ) ) );
+		self::checkboxes( __( 'Custom field per nome esatto', 'concierge-chat' ), $name . '[fields][]', $fields, $config['fields'] );
+		self::textarea( $name . '[fields_extra]', __( 'Altri nomi, uno per riga', 'concierge-chat' ), array_diff( $config['fields'], array_map( 'strval', array_keys( $fields ) ) ) );
 
-		self::checkboxes( __( 'Custom field per prefisso', 'aidapt-chat' ), $name . '[prefixes][]', array_combine( $prefixes, $prefixes ), $config['prefixes'] );
-		self::textarea( $name . '[prefixes_extra]', __( 'Altri prefissi, uno per riga', 'aidapt-chat' ), array_diff( $config['prefixes'], $prefixes ) );
+		self::checkboxes( __( 'Custom field per prefisso', 'concierge-chat' ), $name . '[prefixes][]', array_combine( $prefixes, $prefixes ), $config['prefixes'] );
+		self::textarea( $name . '[prefixes_extra]', __( 'Altri prefissi, uno per riga', 'concierge-chat' ), array_diff( $config['prefixes'], $prefixes ) );
 		echo '</details></div>';
 	}
 
@@ -262,10 +262,10 @@ final class SettingsPage {
 	private function prompts(): void {
 		$prompts = Settings::prompts();
 		echo '<form method="post" action="options.php">';
-		settings_fields( 'aidapt_chat_prompts' );
+		settings_fields( 'concierge_chat_prompts' );
 		echo '<table class="form-table" role="presentation">';
-		self::prompt_row( 'site', __( 'Di cosa parla il sito', 'aidapt-chat' ), __( 'Spiega chi siete, cosa offrite e a chi si rivolge il sito.', 'aidapt-chat' ), $prompts['site'] );
-		self::prompt_row( 'answers', __( 'Come deve rispondere', 'aidapt-chat' ), __( 'Indica tono, lunghezza e cosa fare quando la risposta non è nei contenuti.', 'aidapt-chat' ), $prompts['answers'] );
+		self::prompt_row( 'site', __( 'Di cosa parla il sito', 'concierge-chat' ), __( 'Spiega chi siete, cosa offrite e a chi si rivolge il sito.', 'concierge-chat' ), $prompts['site'] );
+		self::prompt_row( 'answers', __( 'Come deve rispondere', 'concierge-chat' ), __( 'Indica tono, lunghezza e cosa fare quando la risposta non è nei contenuti.', 'concierge-chat' ), $prompts['answers'] );
 		echo '</table>';
 		submit_button();
 		echo '</form>';
@@ -274,19 +274,19 @@ final class SettingsPage {
 	/** Scheda Licenza e shortcode. */
 	private function license(): void {
 		$key = Settings::license_key();
-		if ( defined( 'AIDAPT_CHAT_LICENSE_KEY' ) ) {
-			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Il codice di licenza è definito in wp-config.php e prevale su quello salvato qui.', 'aidapt-chat' ) . '</p></div>';
+		if ( defined( 'CONCIERGE_CHAT_LICENSE_KEY' ) ) {
+			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Il codice di licenza è definito in wp-config.php e prevale su quello salvato qui.', 'concierge-chat' ) . '</p></div>';
 		}
 		echo '<form method="post" action="options.php">';
-		settings_fields( 'aidapt_chat_license' );
-		echo '<table class="form-table" role="presentation"><tr><th scope="row"><label for="aidapt-license">' . esc_html__( 'Codice di licenza', 'aidapt-chat' ) . '</label></th><td>';
-		printf( '<input type="password" id="aidapt-license" class="regular-text" name="%s[key]" autocomplete="off" placeholder="%s">', esc_attr( Settings::LICENSE ), esc_attr( '' === $key ? '' : '••••••••' . substr( $key, -4 ) ) );
+		settings_fields( 'concierge_chat_license' );
+		echo '<table class="form-table" role="presentation"><tr><th scope="row"><label for="concierge-license">' . esc_html__( 'Codice di licenza', 'concierge-chat' ) . '</label></th><td>';
+		printf( '<input type="password" id="concierge-license" class="regular-text" name="%s[key]" autocomplete="off" placeholder="%s">', esc_attr( Settings::LICENSE ), esc_attr( '' === $key ? '' : '••••••••' . substr( $key, -4 ) ) );
 		if ( '' !== $key ) {
-			echo '<p class="description">' . esc_html__( 'Lascia vuoto per conservare il codice salvato.', 'aidapt-chat' ) . '</p>';
-			printf( '<p><label><input type="checkbox" name="%s[remove]" value="1"> %s</label></p>', esc_attr( Settings::LICENSE ), esc_html__( 'Rimuovi il codice salvato', 'aidapt-chat' ) );
+			echo '<p class="description">' . esc_html__( 'Lascia vuoto per conservare il codice salvato.', 'concierge-chat' ) . '</p>';
+			printf( '<p><label><input type="checkbox" name="%s[remove]" value="1"> %s</label></p>', esc_attr( Settings::LICENSE ), esc_html__( 'Rimuovi il codice salvato', 'concierge-chat' ) );
 		}
-		echo '</td></tr><tr><th scope="row">' . esc_html__( 'Shortcode', 'aidapt-chat' ) . '</th><td><code>[' . esc_html( Shortcode::TAG ) . ']</code>';
-		echo '<p class="description">' . esc_html__( 'Inseriscilo nelle pagine, o nel tema con do_shortcode(), dove vuoi far comparire la chat.', 'aidapt-chat' ) . '</p></td></tr></table>';
+		echo '</td></tr><tr><th scope="row">' . esc_html__( 'Shortcode', 'concierge-chat' ) . '</th><td><code>[' . esc_html( Shortcode::TAG ) . ']</code>';
+		echo '<p class="description">' . esc_html__( 'Inseriscilo nelle pagine, o nel tema con do_shortcode(), dove vuoi far comparire la chat.', 'concierge-chat' ) . '</p></td></tr></table>';
 		submit_button();
 		echo '</form>';
 	}
@@ -300,19 +300,19 @@ final class SettingsPage {
 		}
 		if ( $data ) {
 			$statuses = array(
-				'active'    => __( 'Attiva', 'aidapt-chat' ),
-				'expired'   => __( 'Scaduta', 'aidapt-chat' ),
-				'suspended' => __( 'Sospesa', 'aidapt-chat' ),
+				'active'    => __( 'Attiva', 'concierge-chat' ),
+				'expired'   => __( 'Scaduta', 'concierge-chat' ),
+				'suspended' => __( 'Sospesa', 'concierge-chat' ),
 			);
 			$status   = (string) ( $data['status'] ?? '' );
 			$expires  = strtotime( (string) ( $data['expires_at'] ?? '' ) );
 			$rows     = array(
-				__( 'Licenza', 'aidapt-chat' )         => $statuses[ $status ] ?? $status,
-				__( 'Piano', 'aidapt-chat' )           => (string) ( $data['plan']['name'] ?? '' ),
-				__( 'Scadenza', 'aidapt-chat' )        => $expires ? wp_date( get_option( 'date_format' ), $expires ) : '',
-				__( 'Nella knowledge', 'aidapt-chat' ) => self::weight( $data['knowledge'] ?? array() ),
-				__( 'Contenuti indicizzati nel mese', 'aidapt-chat' ) => self::usage( $data['usage']['indexed_documents'] ?? array() ),
-				__( 'Interrogazioni nel mese', 'aidapt-chat' ) => self::usage( $data['usage']['chat_queries'] ?? array() ),
+				__( 'Licenza', 'concierge-chat' )         => $statuses[ $status ] ?? $status,
+				__( 'Piano', 'concierge-chat' )           => (string) ( $data['plan']['name'] ?? '' ),
+				__( 'Scadenza', 'concierge-chat' )        => $expires ? wp_date( get_option( 'date_format' ), $expires ) : '',
+				__( 'Nella knowledge', 'concierge-chat' ) => self::weight( $data['knowledge'] ?? array() ),
+				__( 'Contenuti indicizzati nel mese', 'concierge-chat' ) => self::usage( $data['usage']['indexed_documents'] ?? array() ),
+				__( 'Interrogazioni nel mese', 'concierge-chat' ) => self::usage( $data['usage']['chat_queries'] ?? array() ),
 			);
 			echo '<table class="form-table" role="presentation">';
 			foreach ( $rows as $label => $value ) {
@@ -320,7 +320,7 @@ final class SettingsPage {
 			}
 			echo '</table>';
 		}
-		self::action_button( 'refresh', __( 'Aggiorna', 'aidapt-chat' ) );
+		self::action_button( 'refresh', __( 'Aggiorna', 'concierge-chat' ) );
 	}
 
 	/**
@@ -333,7 +333,7 @@ final class SettingsPage {
 	 */
 	private static function prompt_row( string $key, string $label, string $help, string $value ): void {
 		printf(
-			'<tr><th scope="row"><label for="aidapt-%1$s">%2$s</label></th><td><textarea id="aidapt-%1$s" name="%3$s[%1$s]" rows="8" class="large-text">%4$s</textarea><p class="description">%5$s</p></td></tr>',
+			'<tr><th scope="row"><label for="concierge-%1$s">%2$s</label></th><td><textarea id="concierge-%1$s" name="%3$s[%1$s]" rows="8" class="large-text">%4$s</textarea><p class="description">%5$s</p></td></tr>',
 			esc_attr( $key ),
 			esc_html( $label ),
 			esc_attr( Settings::PROMPTS ),
@@ -356,7 +356,7 @@ final class SettingsPage {
 			printf( '<label style="display:inline-block;margin:4px 16px 4px 0"><input type="checkbox" name="%s" value="%s" %s> %s</label>', esc_attr( $name ), esc_attr( $value ), checked( in_array( (string) $value, $checked, true ), true, false ), esc_html( $label ) );
 		}
 		if ( ! $options ) {
-			echo '<span class="description">' . esc_html__( 'Nessuno trovato.', 'aidapt-chat' ) . '</span>';
+			echo '<span class="description">' . esc_html__( 'Nessuno trovato.', 'concierge-chat' ) . '</span>';
 		}
 		echo '</fieldset>';
 	}
@@ -396,7 +396,7 @@ final class SettingsPage {
 			return '';
 		}
 		/* translators: 1: contenuti, 2: token, 3: peso. */
-		return sprintf( __( '%1$s contenuti, %2$s token, %3$s', 'aidapt-chat' ), number_format_i18n( (int) $size['documents'] ), number_format_i18n( (int) $size['tokens'] ), size_format( (int) $size['bytes'], 1 ) );
+		return sprintf( __( '%1$s contenuti, %2$s token, %3$s', 'concierge-chat' ), number_format_i18n( (int) $size['documents'] ), number_format_i18n( (int) $size['tokens'] ), size_format( (int) $size['bytes'], 1 ) );
 	}
 
 	/**
@@ -425,7 +425,7 @@ final class SettingsPage {
 		}
 		$used = number_format_i18n( (int) $usage['used'] );
 		/* translators: 1: quantità usata, 2: limite del piano. */
-		return isset( $usage['limit'] ) ? sprintf( __( '%1$s di %2$s', 'aidapt-chat' ), $used, number_format_i18n( (int) $usage['limit'] ) ) : $used;
+		return isset( $usage['limit'] ) ? sprintf( __( '%1$s di %2$s', 'concierge-chat' ), $used, number_format_i18n( (int) $usage['limit'] ) ) : $used;
 	}
 
 	/**

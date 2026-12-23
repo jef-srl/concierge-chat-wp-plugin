@@ -2,17 +2,17 @@
 /**
  * Valutazione di un campione prima della conferma.
  *
- * @package AidaptChat
+ * @package ConciergeChat
  */
 
-namespace Aidapt\Chat;
+namespace ConciergeChat;
 
 defined( 'ABSPATH' ) || exit;
 
 /** Invia fino a tre esempi per tipo e conserva giudizio e stima del peso. */
 final class Evaluator {
 
-	public const OPTION = 'aidapt_chat_evaluations';
+	public const OPTION = 'concierge_chat_evaluations';
 
 	/**
 	 * Costruttore.

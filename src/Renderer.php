@@ -2,10 +2,10 @@
 /**
  * Rendering del contenuto.
  *
- * @package AidaptChat
+ * @package ConciergeChat
  */
 
-namespace Aidapt\Chat;
+namespace ConciergeChat;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -48,9 +48,9 @@ final class Renderer {
 			 * @param string   $html HTML renderizzato.
 			 * @param \WP_Post $post Post.
 			 */
-			return (string) apply_filters( 'aidapt_chat_rendered_html', $html, $post );
+			return (string) apply_filters( 'concierge_chat_rendered_html', $html, $post );
 		} catch ( \Throwable $error ) {
-			return new \WP_Error( 'aidapt_render', $error->getMessage(), array( 'status' => 422 ) );
+			return new \WP_Error( 'concierge_chat_render', $error->getMessage(), array( 'status' => 422 ) );
 		} finally {
 			while ( ob_get_level() > $level ) {
 				ob_end_clean();

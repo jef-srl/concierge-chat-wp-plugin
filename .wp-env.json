@@ -2,6 +2,6 @@
 	"plugins": [ "." ],
 	"config": {
 		"WP_ENVIRONMENT_TYPE": "local",
-		"AIDAPT_CHAT_API_URL": "http://host.docker.internal:8787"
+		"CONCIERGE_CHAT_API_URL": "http://host.docker.internal:8787"
 	}
 }

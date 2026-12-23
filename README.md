@@ -1,8 +1,8 @@
-# Aidapt Chat per WordPress
+# Concierge Chat per WordPress
 
 Plugin che aggiunge al sito un chatbot basato sui contenuti di WordPress. Invia i contenuti scelti al backend sviluppato da Aidapt e mostra la chat con uno shortcode.
 
-Prima bozza: il backend reale non esiste ancora, si sviluppa con [aidapt-api-mock](https://github.com/jef-srl/aidapt-api-mock), che contiene anche il contratto delle API.
+Prima bozza: il backend reale non esiste ancora, si sviluppa con [concierge-chat-api-mock](https://github.com/jef-srl/concierge-chat-api-mock), che contiene anche il contratto delle API.
 
 ## Avvio in locale
 
@@ -11,12 +11,12 @@ Prima bozza: il backend reale non esiste ancora, si sviluppa con [aidapt-api-moc
 
    ```php
    define( 'WP_ENVIRONMENT_TYPE', 'local' );
-   define( 'AIDAPT_CHAT_API_URL', 'http://127.0.0.1:8787' );
+   define( 'CONCIERGE_CHAT_API_URL', 'http://127.0.0.1:8787' );
    ```
 
-3. In **Aidapt Chat → Licenza e shortcode** inserisci `AIDAPT-DEMO-ACTIVE`.
+3. In **Concierge Chat → Licenza e shortcode** inserisci `CONCIERGE-DEMO-ACTIVE`.
 4. In **Knowledge** abilita i tipi di contenuto e salva. Dopo qualche secondo ricarica la pagina, leggi la valutazione e premi **Conferma e sincronizza**.
-5. Inserisci `[aidapt_chat]` in una pagina.
+5. Inserisci `[concierge_chat]` in una pagina.
 
 Con `wp-env` il browser non raggiunge `host.docker.internal` su tutti i sistemi: se la chat non si carica, aggiungi quel nome al file hosts, puntandolo a `127.0.0.1`.
 
@@ -24,8 +24,8 @@ Con `wp-env` il browser non raggiunge `host.docker.internal` su tutti i sistemi:
 
 | Costante | A cosa serve |
 |---|---|
-| `AIDAPT_CHAT_API_URL` | Sostituisce l'indirizzo delle API scritto nel codice |
-| `AIDAPT_CHAT_LICENSE_KEY` | Sostituisce il codice di licenza salvato nel pannello |
+| `CONCIERGE_CHAT_API_URL` | Sostituisce l'indirizzo delle API scritto nel codice |
+| `CONCIERGE_CHAT_LICENSE_KEY` | Sostituisce il codice di licenza salvato nel pannello |
 
 L'indirizzo predefinito è `ApiClient::DEFAULT_URL`. Ora è un segnaposto e va cambiato quando Aidapt comunica quello di produzione.
 
@@ -57,11 +57,11 @@ Se il sito usa `DISABLE_WP_CRON`, gli invii partono con il cron di sistema.
 
 | Filtro | A cosa serve |
 |---|---|
-| `aidapt_chat_api_url` | Cambia l'indirizzo delle API |
-| `aidapt_chat_available_types` | Cambia i tipi di contenuto proposti nel pannello |
-| `aidapt_chat_is_eligible` | Include o esclude un singolo post |
-| `aidapt_chat_rendered_html` | Modifica l'HTML prima dell'invio |
-| `aidapt_chat_document` | Modifica il documento completo |
+| `concierge_chat_api_url` | Cambia l'indirizzo delle API |
+| `concierge_chat_available_types` | Cambia i tipi di contenuto proposti nel pannello |
+| `concierge_chat_is_eligible` | Include o esclude un singolo post |
+| `concierge_chat_rendered_html` | Modifica l'HTML prima dell'invio |
+| `concierge_chat_document` | Modifica il documento completo |
 
 ## Controlli
 

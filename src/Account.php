@@ -2,17 +2,17 @@
 /**
  * Stato dell'abbonamento.
  *
- * @package AidaptChat
+ * @package ConciergeChat
  */
 
-namespace Aidapt\Chat;
+namespace ConciergeChat;
 
 defined( 'ABSPATH' ) || exit;
 
 /** Conserva l'ultima risposta di GET /v1/license. */
 final class Account {
 
-	public const OPTION   = 'aidapt_chat_account';
+	public const OPTION   = 'concierge_chat_account';
 	private const MAX_AGE = 15 * MINUTE_IN_SECONDS;
 
 	/**

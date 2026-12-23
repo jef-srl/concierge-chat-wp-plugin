@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       Aidapt Chat
+ * Plugin Name:       Concierge Chat
  * Description:       Aggiunge al sito un chatbot che risponde ai visitatori usando i contenuti di WordPress scelti come knowledge.
  * Version:           0.1.0
  * Requires at least: 6.2
@@ -8,20 +8,20 @@
  * Author:            JEF
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       aidapt-chat
+ * Text Domain:       concierge-chat
  *
- * @package AidaptChat
+ * @package ConciergeChat
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AIDAPT_CHAT_VERSION', '0.1.0' );
-define( 'AIDAPT_CHAT_FILE', __FILE__ );
+define( 'CONCIERGE_CHAT_VERSION', '0.1.0' );
+define( 'CONCIERGE_CHAT_FILE', __FILE__ );
 
 // Autoload senza Composer: lo zip per lo store non ha dipendenze.
 spl_autoload_register(
 	static function ( string $class_name ): void {
-		$prefix = 'Aidapt\\Chat\\';
+		$prefix = 'ConciergeChat\\';
 		if ( ! str_starts_with( $class_name, $prefix ) ) {
 			return;
 		}
@@ -32,6 +32,6 @@ spl_autoload_register(
 	}
 );
 
-register_deactivation_hook( __FILE__, array( Aidapt\Chat\SyncQueue::class, 'clear' ) );
+register_deactivation_hook( __FILE__, array( ConciergeChat\SyncQueue::class, 'clear' ) );
 
-add_action( 'plugins_loaded', array( Aidapt\Chat\Plugin::class, 'boot' ) );
+add_action( 'plugins_loaded', array( ConciergeChat\Plugin::class, 'boot' ) );

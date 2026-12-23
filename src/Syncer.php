@@ -2,19 +2,19 @@
 /**
  * Sincronizzazione di un singolo post.
  *
- * @package AidaptChat
+ * @package ConciergeChat
  */
 
-namespace Aidapt\Chat;
+namespace ConciergeChat;
 
 defined( 'ABSPATH' ) || exit;
 
 /** Allinea un post alla knowledge: lo invia, lo salta o lo toglie. */
 final class Syncer {
 
-	public const META_HASH  = '_aidapt_chat_hash';
-	public const META_DATE  = '_aidapt_chat_synced_at';
-	public const META_ERROR = '_aidapt_chat_error';
+	public const META_HASH  = '_concierge_chat_hash';
+	public const META_DATE  = '_concierge_chat_synced_at';
+	public const META_ERROR = '_concierge_chat_error';
 
 	/**
 	 * Costruttore.

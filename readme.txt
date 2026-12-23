@@ -1,4 +1,4 @@
-=== Aidapt Chat ===
+=== Concierge Chat ===
 Contributors: jefsrl
 Tags: chatbot, ai, chat, knowledge base
 Requires at least: 6.2
@@ -12,7 +12,7 @@ Adds a chatbot that answers visitors using the content of your site.
 
 == Description ==
 
-Choose which post types, taxonomies and custom fields the chatbot can use. The plugin sends that content to Aidapt whenever you publish or update it, and the `[aidapt_chat]` shortcode shows the chat where you want it.
+Choose which post types, taxonomies and custom fields the chatbot can use. The plugin sends that content to Aidapt whenever you publish or update it, and the `[concierge_chat]` shortcode shows the chat where you want it.
 
 A license from Aidapt is required.
 

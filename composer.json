@@ -1,6 +1,6 @@
 {
-	"name": "jef-srl/aidapt-wordpress-plugin",
-	"description": "Plugin WordPress Aidapt Chat",
+	"name": "jef-srl/concierge-chat-wordpress",
+	"description": "Plugin WordPress Concierge Chat",
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",
 	"require": {

@@ -1,0 +1,182 @@
+<?php
+/**
+ * Lettura e sanificazione delle impostazioni.
+ *
+ * @package AidaptChat
+ */
+
+namespace Aidapt\Chat;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Tre opzioni separate, una per scheda del pannello. */
+final class Settings {
+
+	public const KNOWLEDGE = 'aidapt_chat_knowledge';
+	public const LICENSE   = 'aidapt_chat_license';
+	public const PROMPTS   = 'aidapt_chat_prompts';
+
+	/** Tipi interni di WordPress e dei builder che non sono contenuti del sito. */
+	private const EXCLUDED_TYPES = array( 'attachment', 'wp_block', 'wp_navigation', 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_font_family', 'wp_font_face', 'elementor_library', 'acf-field-group', 'acf-field', 'acf-post-type', 'acf-taxonomy' );
+
+	/** Stati che non rappresentano mai una versione ufficiale. */
+	private const EXCLUDED_STATUSES = array( 'auto-draft', 'inherit', 'trash' );
+
+	/**
+	 * Tipi di contenuto selezionabili nel pannello.
+	 *
+	 * @return array<string, \WP_Post_Type>
+	 */
+	public static function available_types(): array {
+		$types = array_diff_key( get_post_types( array( 'show_ui' => true ), 'objects' ), array_flip( self::EXCLUDED_TYPES ) );
+
+		/**
+		 * Filtra i tipi di contenuto proposti nel pannello.
+		 *
+		 * @param array<string, \WP_Post_Type> $types Tipi di contenuto per nome.
+		 */
+		return (array) apply_filters( 'aidapt_chat_available_types', $types );
+	}
+
+	/**
+	 * Stati selezionabili nel pannello.
+	 *
+	 * @return array<string, string> Etichette per nome dello stato.
+	 */
+	public static function available_statuses(): array {
+		$statuses = array();
+		foreach ( get_post_stati( array( 'internal' => false ), 'objects' ) as $name => $status ) {
+			if ( ! in_array( $name, self::EXCLUDED_STATUSES, true ) ) {
+				$statuses[ $name ] = (string) $status->label;
+			}
+		}
+		return $statuses;
+	}
+
+	/**
+	 * Configurazione dei soli tipi abilitati.
+	 *
+	 * @return array<string, array{statuses: string[], taxonomies: string[], fields: string[], prefixes: string[]}>
+	 */
+	public static function knowledge(): array {
+		$saved = get_option( self::KNOWLEDGE, array() );
+		return is_array( $saved ) ? $saved : array();
+	}
+
+	/** Codice di licenza, stringa vuota se non impostato. */
+	public static function license_key(): string {
+		return (string) get_option( self::LICENSE, '' );
+	}
+
+	/**
+	 * Prompt impostati.
+	 *
+	 * @return array{site: string, answers: string}
+	 */
+	public static function prompts(): array {
+		return wp_parse_args( (array) get_option( self::PROMPTS, array() ), array( 'site' => '', 'answers' => '' ) );
+	}
+
+	/**
+	 * Il post fa parte della knowledge?
+	 *
+	 * @param \WP_Post $post Post da valutare.
+	 */
+	public static function is_eligible( \WP_Post $post ): bool {
+		$config   = self::knowledge()[ $post->post_type ] ?? null;
+		$eligible = null !== $config
+			&& in_array( $post->post_status, $config['statuses'], true )
+			&& ! in_array( $post->post_status, self::EXCLUDED_STATUSES, true )
+			&& '' === $post->post_password
+			&& Language::is_main( $post );
+
+		/**
+		 * Permette di escludere o includere un singolo post.
+		 *
+		 * @param bool     $eligible Esito calcolato dalle impostazioni.
+		 * @param \WP_Post $post     Post valutato.
+		 */
+		return (bool) apply_filters( 'aidapt_chat_is_eligible', $eligible, $post );
+	}
+
+	/**
+	 * Sanifica la scheda Knowledge.
+	 *
+	 * @param mixed $input Valore inviato dal form, o già sanificato.
+	 * @return array<string, array<string, string[]>>
+	 */
+	public static function sanitize_knowledge( $input ): array {
+		$clean    = array();
+		$types    = self::available_types();
+		$statuses = array_keys( self::available_statuses() );
+
+		foreach ( is_array( $input ) ? $input : array() as $type => $row ) {
+			// Il form invia "enabled"; il valore già sanificato contiene solo i tipi abilitati.
+			$is_form = isset( $row['form'] );
+			if ( ! isset( $types[ $type ] ) || ! is_array( $row ) || ( $is_form && empty( $row['enabled'] ) ) ) {
+				continue;
+			}
+			$chosen         = array_values( array_intersect( self::names( $row['statuses'] ?? array() ), $statuses ) );
+			$clean[ $type ] = array(
+				'statuses'   => $chosen ? $chosen : array( 'publish' ),
+				'taxonomies' => array_values( array_intersect( self::names( $row['taxonomies'] ?? array() ), get_object_taxonomies( $type ) ) ),
+				'fields'     => self::merge( $row, 'fields' ),
+				'prefixes'   => self::merge( $row, 'prefixes' ),
+			);
+		}
+		return $clean;
+	}
+
+	/**
+	 * Sanifica il codice di licenza. Il campo vuoto conserva quello salvato.
+	 *
+	 * @param mixed $input Array dal form, o stringa già sanificata.
+	 */
+	public static function sanitize_license( $input ): string {
+		if ( is_string( $input ) ) {
+			return sanitize_text_field( $input );
+		}
+		if ( ! empty( $input['remove'] ) ) {
+			return '';
+		}
+		$key = sanitize_text_field( $input['key'] ?? '' );
+		return '' === $key ? self::license_key() : $key;
+	}
+
+	/**
+	 * Sanifica i prompt.
+	 *
+	 * @param mixed $input Valore inviato dal form.
+	 * @return array{site: string, answers: string}
+	 */
+	public static function sanitize_prompts( $input ): array {
+		$input = is_array( $input ) ? $input : array();
+		return array(
+			'site'    => sanitize_textarea_field( $input['site'] ?? '' ),
+			'answers' => sanitize_textarea_field( $input['answers'] ?? '' ),
+		);
+	}
+
+	/**
+	 * Unisce le voci spuntate e quelle scritte a mano, una per riga.
+	 *
+	 * @param array<string, mixed> $row Riga del form.
+	 * @param string               $key Campo da unire.
+	 * @return string[]
+	 */
+	private static function merge( array $row, string $key ): array {
+		$typed = preg_split( '/\R/', (string) ( $row[ $key . '_extra' ] ?? '' ) );
+		return self::names( array_merge( (array) ( $row[ $key ] ?? array() ), $typed ) );
+	}
+
+	/**
+	 * Pulisce un elenco di nomi senza cambiarne maiuscole e trattini.
+	 *
+	 * @param mixed $values Elenco di nomi.
+	 * @return string[]
+	 */
+	private static function names( $values ): array {
+		$names = array_map( 'sanitize_text_field', array_filter( (array) $values, 'is_string' ) );
+		return array_values( array_unique( array_filter( $names, static fn( string $name ): bool => '' !== $name ) ) );
+	}
+}

@@ -1,0 +1,128 @@
+<?php
+/**
+ * Client delle API Aidapt.
+ *
+ * @package AidaptChat
+ */
+
+namespace Aidapt\Chat;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Tutte le chiamate partono dal server: la licenza non arriva mai al browser. */
+final class ApiClient {
+
+	/** Indirizzo base delle API, senza barra finale. Vuoto se non configurato. */
+	public static function base_url(): string {
+		$url = defined( 'AIDAPT_CHAT_API_URL' ) ? (string) AIDAPT_CHAT_API_URL : '';
+
+		/**
+		 * Filtra l'indirizzo base delle API.
+		 *
+		 * @param string $url Indirizzo base.
+		 */
+		return untrailingslashit( (string) apply_filters( 'aidapt_chat_api_url', $url ) );
+	}
+
+	/**
+	 * Stato della licenza, scadenza, utilizzo e dati del widget.
+	 *
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function license() {
+		return $this->request( 'GET', '/v1/license' );
+	}
+
+	/**
+	 * Crea o aggiorna un documento della knowledge.
+	 *
+	 * @param array<string, mixed> $document Documento.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function put_document( array $document ) {
+		return $this->request( 'PUT', '/v1/documents/' . rawurlencode( $document['id'] ), $document );
+	}
+
+	/**
+	 * Toglie un documento dalla knowledge.
+	 *
+	 * @param int $post_id ID del post.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function delete_document( int $post_id ) {
+		return $this->request( 'DELETE', '/v1/documents/' . $post_id );
+	}
+
+	/**
+	 * Invia i prompt.
+	 *
+	 * @param array{site: string, answers: string} $prompts Prompt.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function put_config( array $prompts ) {
+		return $this->request( 'PUT', '/v1/config', array( 'prompts' => $prompts ) );
+	}
+
+	/**
+	 * L'errore è temporaneo e ha senso riprovare?
+	 *
+	 * @param \WP_Error $error Errore restituito dal client.
+	 */
+	public static function is_retryable( \WP_Error $error ): bool {
+		$status = (int) ( $error->get_error_data()['status'] ?? 0 );
+		// 0 = errore di rete. I problemi di configurazione non passano da soli.
+		return 'aidapt_not_configured' !== $error->get_error_code() && ( 0 === $status || 429 === $status || $status >= 500 );
+	}
+
+	/**
+	 * Esegue una chiamata.
+	 *
+	 * @param string                    $method Metodo HTTP.
+	 * @param string                    $path   Percorso.
+	 * @param array<string, mixed>|null $body   Corpo JSON.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	private function request( string $method, string $path, ?array $body = null ) {
+		$base = self::base_url();
+		$key  = Settings::license_key();
+		if ( '' === $base || '' === $key ) {
+			return new \WP_Error( 'aidapt_not_configured', __( 'Mancano l\'indirizzo delle API o il codice di licenza.', 'aidapt-chat' ) );
+		}
+
+		$args = array(
+			'method'  => $method,
+			'timeout' => 20,
+			'headers' => array(
+				'Authorization' => 'Bearer ' . $key,
+				'Accept'        => 'application/json',
+				'X-Aidapt-Site' => home_url( '/' ),
+				'User-Agent'    => 'AidaptChat/' . AIDAPT_CHAT_VERSION . '; WordPress/' . get_bloginfo( 'version' ),
+			),
+		);
+		if ( null !== $body ) {
+			$json = wp_json_encode( $body );
+			if ( false === $json ) {
+				return new \WP_Error( 'aidapt_encoding', __( 'Contenuto non convertibile in JSON.', 'aidapt-chat' ), array( 'status' => 422 ) );
+			}
+			$args['headers']['Content-Type'] = 'application/json';
+			$args['body']                    = $json;
+		}
+
+		$response = wp_remote_request( $base . $path, $args );
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		$status = (int) wp_remote_retrieve_response_code( $response );
+		$data   = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( $status >= 200 && $status < 300 ) {
+			return is_array( $data ) ? $data : array();
+		}
+		return new \WP_Error(
+			'aidapt_' . sanitize_key( $data['error']['code'] ?? 'http_error' ),
+			/* translators: %d: codice di stato HTTP. */
+			sanitize_text_field( $data['error']['message'] ?? sprintf( __( 'Le API Aidapt hanno risposto con lo stato %d.', 'aidapt-chat' ), $status ) ),
+			array( 'status' => $status )
+		);
+	}
+}

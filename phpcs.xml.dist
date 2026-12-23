@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<ruleset name="Aidapt Chat">
+	<file>aidapt-chat.php</file>
+	<file>uninstall.php</file>
+	<file>src</file>
+	<arg name="extensions" value="php"/>
+	<arg value="sp"/>
+	<config name="minimum_wp_version" value="6.2"/>
+	<rule ref="WordPress">
+		<!-- Classi in PSR-4, senza prefisso class-. -->
+		<exclude name="WordPress.Files.FileName"/>
+		<!-- Array brevi su una riga sola. -->
+		<exclude name="WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound"/>
+	</rule>
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="aidapt-chat"/>
+			</property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="aidapt_chat"/>
+				<element value="Aidapt\Chat"/>
+				<!-- Filtri pubblici di WPML. -->
+				<element value="wpml"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

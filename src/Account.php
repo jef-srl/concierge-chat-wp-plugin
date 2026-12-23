@@ -1,0 +1,84 @@
+<?php
+/**
+ * Stato dell'abbonamento.
+ *
+ * @package AidaptChat
+ */
+
+namespace Aidapt\Chat;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Conserva l'ultima risposta di GET /v1/license. */
+final class Account {
+
+	public const OPTION   = 'aidapt_chat_account';
+	private const MAX_AGE = 15 * MINUTE_IN_SECONDS;
+
+	/**
+	 * Costruttore.
+	 *
+	 * @param ApiClient $client Client delle API.
+	 */
+	public function __construct( private ApiClient $client ) {}
+
+	/** Aggiorna i dati quando cambia la licenza. */
+	public function register(): void {
+		add_action( 'add_option_' . Settings::LICENSE, array( $this, 'refresh' ), 10, 0 );
+		add_action( 'update_option_' . Settings::LICENSE, array( $this, 'refresh' ), 10, 0 );
+	}
+
+	/**
+	 * Dati salvati, riletti dalle API se vecchi. Da usare nel pannello.
+	 *
+	 * @return array{data: array<string, mixed>, error: string, fetched_at: int}
+	 */
+	public function fresh(): array {
+		$stored = $this->stored();
+		return time() - $stored['fetched_at'] > self::MAX_AGE ? $this->refresh() : $stored;
+	}
+
+	/**
+	 * Dati salvati, senza chiamate di rete. Da usare nelle pagine pubbliche.
+	 *
+	 * @return array{data: array<string, mixed>, error: string, fetched_at: int}
+	 */
+	public function stored(): array {
+		return wp_parse_args( (array) get_option( self::OPTION, array() ), array( 'data' => array(), 'error' => '', 'fetched_at' => 0 ) );
+	}
+
+	/**
+	 * Rilegge i dati dalle API.
+	 *
+	 * @return array{data: array<string, mixed>, error: string, fetched_at: int}
+	 */
+	public function refresh(): array {
+		$result = $this->client->license();
+		$failed = is_wp_error( $result );
+		$state  = array(
+			// Un errore temporaneo non deve spegnere la chat nelle pagine pubbliche.
+			'data'       => $failed ? ( ApiClient::is_retryable( $result ) ? $this->stored()['data'] : array() ) : $result,
+			'error'      => $failed ? $result->get_error_message() : '',
+			'fetched_at' => time(),
+		);
+		update_option( self::OPTION, $state );
+		return $state;
+	}
+
+	/**
+	 * Dati pubblici per caricare la chat, null se la licenza non è attiva.
+	 *
+	 * @return array{public_key: string, script_url: string}|null
+	 */
+	public function widget(): ?array {
+		$data   = $this->stored()['data'];
+		$key    = $data['widget']['public_key'] ?? '';
+		$script = $data['widget']['script_url'] ?? '';
+		$scheme = wp_parse_url( $script, PHP_URL_SCHEME );
+		$secure = 'https' === $scheme || ( 'http' === $scheme && 'local' === wp_get_environment_type() );
+		if ( 'active' !== ( $data['status'] ?? '' ) || '' === $key || ! $secure ) {
+			return null;
+		}
+		return array( 'public_key' => $key, 'script_url' => $script );
+	}
+}

@@ -22,11 +22,13 @@ final class DocumentBuilder {
 	/**
 	 * Costruisce il documento. La forma è quella di PUT /v1/documents/{id}.
 	 *
-	 * @param \WP_Post $post Post.
+	 * @param \WP_Post $post    Post.
+	 * @param int|null $version Versione, presa prima di leggere il post. Se manca vale l'ora attuale.
 	 * @return array<string, mixed>|\WP_Error
 	 */
-	public function build( \WP_Post $post ) {
-		$html = $this->renderer->render( $post );
+	public function build( \WP_Post $post, ?int $version = null ) {
+		$version ??= ApiClient::version();
+		$html      = $this->renderer->render( $post );
 		if ( is_wp_error( $html ) ) {
 			return $html;
 		}
@@ -35,6 +37,7 @@ final class DocumentBuilder {
 		$type     = get_post_type_object( $post->post_type );
 		$document = array(
 			'id'                => (string) $post->ID,
+			'version'           => $version,
 			'type'              => $post->post_type,
 			'type_label'        => $type ? $type->labels->singular_name : $post->post_type,
 			'status'            => $post->post_status,

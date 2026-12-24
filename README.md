@@ -67,6 +67,8 @@ Ogni tipo ha i suoi pulsanti; il riepilogo in fondo alla scheda li ripete per tu
 | **Invia nuovi e modificati** | Invio differenziale: rilegge tutti i contenuti e manda solo quelli mai inviati o cambiati |
 | **Reinvia tutti** | Manda tutto, anche ciò che non è cambiato |
 
+Ogni invio e ogni eliminazione portano un numero di versione: l'ora, in millisecondi, presa prima di leggere il post. Se due invii si incrociano il servizio tiene il più recente, qualunque sia l'ordine di arrivo.
+
 Per ogni post inviato `Syncer` salva l'impronta del documento, la data e l'eventuale errore. L'invio differenziale confronta le impronte, quindi si accorge anche di un campo aggiunto nel pannello o di uno shortcode che dà un risultato diverso. I conteggi del pannello usano invece la data di modifica del post, più veloce da leggere. Cambiando licenza le impronte si cancellano, perché la nuova knowledge è vuota.
 
 ## Lingue
@@ -107,6 +109,7 @@ Se il sito usa `DISABLE_WP_CRON`, gli invii partono con il cron di sistema.
 
 - `composer install && composer lint` applica gli standard di codice di WordPress.
 - `docker compose -f demo/compose.yaml run --rm test` esegue i test di integrazione su un sito separato dalla demo, con ACF ed Elementor attivi.
+- `TEST_API_URL=http://host.docker.internal:8790 docker compose -f demo/compose.yaml run --rm test` esegue gli stessi test con il [backend](https://github.com/jef-srl/concierge-chat) in locale al posto del mock. Il suo README spiega come avviarlo.
 - `WP_LOAD=/percorso/wp-load.php php tests/integration.php` prova il plugin su un WordPress locale collegato al mock. Azzera le impostazioni del plugin. La prova delle pagine Elementor parte solo se Elementor è attivo.
 
 ## Limiti della bozza

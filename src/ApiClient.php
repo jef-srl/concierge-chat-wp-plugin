@@ -28,6 +28,16 @@ final class ApiClient {
 	}
 
 	/**
+	 * Versione di un invio, in millisecondi: tra due versioni di un contenuto vince la più alta.
+	 *
+	 * Va presa prima di leggere il contenuto. La data di modifica del post non basta: è precisa
+	 * al secondo e non cambia quando si aggiorna solo un custom field.
+	 */
+	public static function version(): int {
+		return (int) floor( microtime( true ) * 1000 );
+	}
+
+	/**
 	 * Stato della licenza, scadenza, funzioni attive e utilizzo.
 	 *
 	 * @return array<string, mixed>|\WP_Error
@@ -59,10 +69,11 @@ final class ApiClient {
 	 * Toglie un documento dalla knowledge.
 	 *
 	 * @param int $post_id ID del post.
+	 * @param int $version Versione, presa prima di decidere che il post va tolto.
 	 * @return array<string, mixed>|\WP_Error
 	 */
-	public function delete_document( int $post_id ) {
-		return $this->request( 'DELETE', '/v1/documents/' . $post_id );
+	public function delete_document( int $post_id, int $version ) {
+		return $this->request( 'DELETE', '/v1/documents/' . $post_id . '?version=' . $version );
 	}
 
 	/**

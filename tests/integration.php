@@ -1,6 +1,6 @@
 <?php
 /**
- * Prova il plugin su un WordPress vero, collegato ad concierge-chat-api-mock.
+ * Prova il plugin su un WordPress vero, collegato al mock o al backend in locale.
  *
  * Uso: WP_LOAD=/percorso/wp-load.php php tests/integration.php
  * Crea ed elimina contenuti: usare solo un sito di sviluppo.
@@ -57,7 +57,16 @@ function run_queue(): int {
 		}
 	} while ( $found );
 	remove_filter( 'wp_doing_cron', '__return_true' );
+	settle();
 	return $run;
+}
+
+/** Il backend indicizza in background: aspetta che finisca. Il mock risponde subito. */
+function settle(): void {
+	$deadline = time() + 60;
+	while ( time() < $deadline && ( api( '/v1/stats' )[1]['by_status']['queued'] ?? 0 ) > 0 ) {
+		usleep( 200000 );
+	}
 }
 
 /** Legge un'API del mock con la licenza corrente. */
@@ -141,13 +150,29 @@ check( 'arrivano le tassonomie, con il percorso dei termini', 1 === count( $doc[
 $defined = api( '/v1/taxonomies' )[1]['taxonomies'];
 check( 'arrivano le definizioni delle tassonomie', array( 'livello' ) === array_column( $defined, 'name' ) && 'Livelli' === $defined[0]['label'] && $defined[0]['hierarchical'] && array( 'corso' ) === $defined[0]['content_types'] );
 
-$used = api( '/v1/license' )[1]['usage']['indexed_documents']['used'];
+$used = api( '/v1/license' )[1]['usage']['analyses']['used'];
 wp_update_post( array( 'ID' => $course ) );
 run_queue();
-check( 'un salvataggio senza modifiche non consuma il piano', api( '/v1/license' )[1]['usage']['indexed_documents']['used'] === $used );
+check( 'un salvataggio senza modifiche non consuma il piano', api( '/v1/license' )[1]['usage']['analyses']['used'] === $used );
 wp_update_post( array( 'ID' => $course, 'post_content' => 'Testo nuovo' ) );
 wp_update_post( array( 'ID' => $course, 'post_content' => 'Testo nuovissimo' ) );
 check( 'due modifiche ravvicinate danno un invio solo', 1 === run_queue() && 'Testo nuovissimo' === api( "/v1/documents/$course" )[1]['content']['text'] );
+
+$builder = new DocumentBuilder( new Renderer() );
+$client  = new ApiClient();
+$before  = ApiClient::version();
+$late    = $builder->build( get_post( $course ), $before );
+check( 'la versione è quella presa prima di leggere il post', $before === $late['version'] && $before < ( $builder->build( get_post( $course ) )['version'] ?? 0 ) );
+wp_update_post( array( 'ID' => $course, 'post_content' => 'Testo definitivo' ) );
+run_queue();
+$answer = $client->put_document( $late );
+settle();
+check( 'un invio partito prima e arrivato dopo non sovrascrive', 'superseded' === $answer['status'] && 'Testo definitivo' === api( "/v1/documents/$course" )[1]['content']['text'] );
+check( 'nemmeno un\'eliminazione in ritardo toglie il contenuto nuovo', 'superseded' === $client->delete_document( $course, $before )['status'] && 200 === api( "/v1/documents/$course" )[0] );
+$used = api( '/v1/license' )[1]['usage']['analyses']['used'];
+wp_update_post( array( 'ID' => $course ) );
+run_queue();
+check( 'la versione da sola non provoca un nuovo invio', $used === api( '/v1/license' )[1]['usage']['analyses']['used'] );
 
 if ( class_exists( '\Elementor\Plugin' ) ) {
 	$widget = static fn( string $name, array $settings ): array => array( 'id' => substr( md5( $name ), 0, 7 ), 'elType' => 'widget', 'widgetType' => $name, 'settings' => $settings, 'elements' => array() );
@@ -185,7 +210,7 @@ SyncQueue::push_all();
 run_queue();
 check( 'la sincronizzazione completa invia i contenuti già presenti', 200 === api( "/v1/documents/$old" )[0] && 'done' === SyncQueue::progress()['']['state'] );
 
-$indexed = static fn(): int => api( '/v1/license' )[1]['usage']['indexed_documents']['used'];
+$indexed = static fn(): int => api( '/v1/license' )[1]['usage']['analyses']['used'];
 $used    = $indexed();
 SyncQueue::push_all( 'corso' );
 run_queue();
@@ -239,6 +264,18 @@ foreach ( $many as $one ) {
 run_queue();
 check( 'le eliminazioni in blocco arrivano tutte', 2 === $count() );
 check( 'il pannello riceve quantità e peso della knowledge', 2 <= ( new Account( new ApiClient() ) )->refresh()['data']['knowledge']['documents'] );
+require_once ABSPATH . 'wp-admin/includes/admin.php';
+wp_set_current_user( (int) get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0] );
+$_GET['tab'] = 'account';
+ob_start();
+( new SettingsPage( new Account( new ApiClient() ), new FieldSampler() ) )->page();
+$panel = ob_get_clean();
+unset( $_GET['tab'] );
+wp_set_current_user( 0 );
+$usage = api( '/v1/license' )[1]['usage'];
+$shown = array( $usage['documents']['used'], $usage['documents']['limit'], $usage['analyses']['used'], $usage['analyses']['limit'], $usage['analyses']['bonus'] );
+$rows  = vsprintf( '%s di %s|%s di %s|%s analisi disponibili', array_map( 'number_format_i18n', $shown ) );
+check( 'il pannello distingue documenti, analisi e bonus', array() === array_filter( explode( '|', $rows ), static fn( string $row ): bool => ! str_contains( $panel, "<td>$row</td>" ) ) );
 
 wp_update_post( array( 'ID' => $old, 'post_password' => 'x' ) );
 run_queue();

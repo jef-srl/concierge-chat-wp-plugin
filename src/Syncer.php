@@ -49,20 +49,21 @@ final class Syncer {
 	 */
 	public function sync( int $post_id, bool $force = false ) {
 		$started = time();
+		$version = ApiClient::version();
 		$post    = get_post( $post_id );
 		if ( ! $post || ! Settings::is_eligible( $post ) ) {
 			// Mai inviato e senza errori: il servizio non può averlo.
 			$unknown = $post && ! self::is_synced( $post_id ) && ! metadata_exists( 'post', $post_id, self::META_ERROR );
-			return $unknown && ! $force ? 'skipped' : $this->remove( $post_id );
+			return $unknown && ! $force ? 'skipped' : $this->remove( $post_id, $version );
 		}
 
-		$document = $this->builder->build( $post );
+		$document = $this->builder->build( $post, $version );
 		if ( is_wp_error( $document ) ) {
 			return $this->failed( $post_id, $document );
 		}
 
-		// La data di modifica cambia a ogni salvataggio: da sola non giustifica un nuovo invio.
-		$hash = hash( 'sha256', (string) wp_json_encode( array_diff_key( $document, array( 'modified_at' => 1 ) ) ) );
+		// La versione cambia a ogni invio e la data di modifica a ogni salvataggio: da sole non contano.
+		$hash = hash( 'sha256', (string) wp_json_encode( array_diff_key( $document, array( 'version' => 1, 'modified_at' => 1 ) ) ) );
 		if ( ! $force && get_post_meta( $post_id, self::META_HASH, true ) === $hash ) {
 			update_post_meta( $post_id, self::META_DATE, $started );
 			delete_post_meta( $post_id, self::META_ERROR );
@@ -83,11 +84,12 @@ final class Syncer {
 	 * Toglie il documento dalla knowledge.
 	 *
 	 * @param int $post_id ID del post.
+	 * @param int $version Versione dell'eliminazione.
 	 * @return string|\WP_Error
 	 */
-	private function remove( int $post_id ) {
+	private function remove( int $post_id, int $version ) {
 		$synced = self::is_synced( $post_id );
-		$result = $this->client->delete_document( $post_id );
+		$result = $this->client->delete_document( $post_id, $version );
 		if ( is_wp_error( $result ) && 404 !== (int) ( $result->get_error_data()['status'] ?? 0 ) ) {
 			return $this->failed( $post_id, $result );
 		}

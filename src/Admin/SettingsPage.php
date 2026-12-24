@@ -425,12 +425,20 @@ final class SettingsPage {
 			);
 			$status   = (string) ( $data['status'] ?? '' );
 			$expires  = strtotime( (string) ( $data['expires_at'] ?? '' ) );
+			$analyses = $data['usage']['analyses'] ?? array();
+			$bonus    = (int) ( $analyses['bonus'] ?? 0 );
 			$rows     = array(
-				__( 'Licenza', 'concierge-chat' )         => $statuses[ $status ] ?? $status,
-				__( 'Piano', 'concierge-chat' )           => (string) ( $data['plan']['name'] ?? '' ),
-				__( 'Scadenza', 'concierge-chat' )        => $expires ? wp_date( get_option( 'date_format' ), $expires ) : '',
-				__( 'Nella knowledge', 'concierge-chat' ) => self::weight( $data['knowledge'] ?? array() ),
-				__( 'Contenuti indicizzati nel mese', 'concierge-chat' ) => self::usage( $data['usage']['indexed_documents'] ?? array() ),
+				__( 'Licenza', 'concierge-chat' )          => $statuses[ $status ] ?? $status,
+				__( 'Piano', 'concierge-chat' )            => (string) ( $data['plan']['name'] ?? '' ),
+				__( 'Scadenza', 'concierge-chat' )         => $expires ? wp_date( get_option( 'date_format' ), $expires ) : '',
+				__( 'Peso della knowledge', 'concierge-chat' ) => self::weight( $data['knowledge'] ?? array() ),
+				__( 'Contenuti nella knowledge', 'concierge-chat' ) => self::usage( $data['usage']['documents'] ?? array() ),
+				__( 'Analisi nel mese', 'concierge-chat' ) => self::usage( $analyses ),
+				__( 'Bonus iniziale', 'concierge-chat' )   => $bonus ? sprintf(
+					/* translators: %s: numero di analisi. */
+					_n( '%s analisi disponibile', '%s analisi disponibili', $bonus, 'concierge-chat' ),
+					number_format_i18n( $bonus )
+				) : '',
 				__( 'Interrogazioni nel mese', 'concierge-chat' ) => self::usage( $data['usage']['chat_queries'] ?? array() ),
 			);
 			echo '<table class="form-table" role="presentation">';

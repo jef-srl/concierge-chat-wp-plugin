@@ -315,8 +315,12 @@ $html   = do_shortcode( '[concierge_chat]' );
 $before = implode( '', wp_scripts()->get_data( 'concierge-chat-widget', 'before' ) ?: array() );
 check( 'lo shortcode carica il widget senza esporre la licenza', str_contains( $html, 'data-concierge-chat' ) && str_contains( $before, 'pk_demo_active' ) && ! str_contains( $before, 'CONCIERGE-DEMO' ) );
 
-$down = static fn() => new WP_Error( 'http_request_failed', 'giù' );
-add_filter( 'pre_http_request', $down );
+$timeout = 0;
+$down    = static function ( $response, array $args ) use ( &$timeout ): WP_Error {
+	$timeout = $args['timeout'];
+	return new WP_Error( 'http_request_failed', 'giù' );
+};
+add_filter( 'pre_http_request', $down, 10, 2 );
 wp_update_post( array( 'ID' => $course, 'post_content' => 'Con API ferma' ) );
 run_queue();
 SyncQueue::push_evaluate();
@@ -324,6 +328,7 @@ run_queue();
 $pending = Evaluator::results()['corso']['state'];
 ( new Account( new ApiClient() ) )->refresh();
 remove_filter( 'pre_http_request', $down );
+check( 'il plugin aspetta più dei 25 secondi concessi al servizio', $timeout > 25 );
 check( 'un errore di rete programma un nuovo tentativo', false !== wp_next_scheduled( SyncQueue::POST, array( $course, 2 ) ) );
 check( 'anche la valutazione riprova', 'pending' === $pending && false !== wp_next_scheduled( SyncQueue::EVALUATE, array( 2 ) ) );
 check( 'il pannello salva il codice dell\'errore e lo traduce', 'http_request_failed' === ( new Account( new ApiClient() ) )->stored()['error'] && str_contains( Messages::error( 'http_request_failed' ), 'cannot be reached' ) );

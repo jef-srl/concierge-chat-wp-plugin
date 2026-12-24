@@ -134,7 +134,8 @@ final class ApiClient {
 
 		$args = array(
 			'method'  => $method,
-			'timeout' => 20,
+			// Il servizio può impiegare fino a 25 secondi, quando il suo database riparte da una pausa.
+			'timeout' => 30,
 			'headers' => array(
 				'Authorization'    => 'Bearer ' . $key,
 				'Accept'           => 'application/json',

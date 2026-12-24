@@ -63,7 +63,7 @@ final class Account {
 		$state = array(
 			// Un errore temporaneo non deve spegnere la chat nelle pagine pubbliche.
 			'data'       => $failed ? ( ApiClient::is_retryable( $result ) ? $this->stored()['data'] : array() ) : $result,
-			'error'      => $failed ? $result->get_error_message() : '',
+			'error'      => $failed ? Messages::code( $result ) : '',
 			'fetched_at' => time(),
 		);
 		update_option( self::OPTION, $state );

@@ -35,7 +35,7 @@ final class Shortcode {
 		$widget = $this->account->widget();
 		if ( null === $widget ) {
 			return current_user_can( 'manage_options' )
-				? '<p>' . esc_html__( 'Concierge Chat: licenza non attiva. Questo avviso è visibile solo agli amministratori.', 'concierge-chat' ) . '</p>'
+				? '<p>' . esc_html__( 'Concierge Chat: the license is not active. Only administrators can see this notice.', 'concierge-chat' ) . '</p>'
 				: '';
 		}
 

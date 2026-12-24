@@ -120,7 +120,7 @@ update_option( 'show_on_front', 'page' );
 update_option( 'page_on_front', $home );
 
 // Tutto pronto tranne la conferma: è il passaggio da provare nel pannello.
-update_option( Settings::LICENSE, 'CONCIERGE-DEMO-ACTIVE' );
+update_option( Settings::LICENSE, getenv( 'DEMO_LICENSE' ) ?: 'CONCIERGE-DEMO-ACTIVE' );
 update_option(
 	Settings::PROMPTS,
 	array(

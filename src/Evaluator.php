@@ -59,7 +59,7 @@ final class Evaluator {
 					$retry = $result;
 					continue;
 				}
-				$result = array( 'state' => 'error', 'message' => $result->get_error_message() );
+				$result = array( 'state' => 'error', 'error' => Messages::code( $result ) );
 			}
 			// Il pannello può aver chiesto altri test nel frattempo.
 			wp_cache_delete( self::OPTION, 'options' );

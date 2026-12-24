@@ -11,6 +11,7 @@ Leggi prima `README.md`: spiega avvio, flusso, filtri e limiti della bozza.
 ## Vincoli
 
 - PHP 8.0 e WordPress 6.2 come minimo. Nessuna dipendenza a runtime: lo zip per lo store usa l'autoloader in `concierge-chat.php`.
+- Testi in inglese nel codice, italiano in `languages/`. Gli errori delle API sono codici: si traducono solo in `Messages` e si salvano come codici.
 - Il codice di licenza resta sul server. Nella pagina va solo la chiave pubblica.
 - Nel pannello non si nomina Aidapt. Il `readme.txt` invece deve dichiarare il servizio esterno.
 - Niente rendering né chiamate alle API durante il salvataggio di un post: passano da `SyncQueue`.
@@ -20,8 +21,7 @@ Leggi prima `README.md`: spiega avvio, flusso, filtri e limiti della bozza.
 
 ## Controlli prima di un commit
 
-- `composer lint`
-- `docker compose -f demo/compose.yaml run --rm test`
+- `scripts/check.sh`: standard di codice, test su WordPress e coverage. Se alza `coverage.txt`, il file va nel commit. Non abbassarlo mai.
 
 Commit in formato Conventional Commits, in italiano, senza righe di attribuzione.
 Prima di aggiungere un pacchetto, verifica che la versione sia uscita da almeno un giorno; altrimenti chiedi conferma.

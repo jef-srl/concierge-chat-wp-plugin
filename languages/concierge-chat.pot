@@ -1,0 +1,463 @@
+# Copyright (C) 2026 JEF
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Concierge Chat 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/plugin\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-24T12:55:29+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: concierge-chat\n"
+
+#. Plugin Name of the plugin
+#: concierge-chat.php
+msgid "Concierge Chat"
+msgstr ""
+
+#. Description of the plugin
+#: concierge-chat.php
+msgid "Lets a chatbot answer your visitors using the WordPress content you choose."
+msgstr ""
+
+#. Author of the plugin
+#: concierge-chat.php
+msgid "JEF"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:44
+msgid "Settings"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:64
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:88
+msgid "Knowledge"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:89
+msgid "Answers"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:90
+msgid "License and shortcode"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:91
+msgid "Subscription"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:117
+msgid "Choose the content the chatbot can use to answer. The test and send buttons use the saved settings."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:151
+msgid "Test and estimate"
+msgstr ""
+
+#. translators: 1: rating, 2: items, tokens and size.
+#: src/Admin/SettingsPage.php:154
+#, php-format
+msgid "Quality: %1$s. Estimate: %2$s."
+msgstr ""
+
+#. translators: 1: title, 2: tokens.
+#: src/Admin/SettingsPage.php:157
+#, php-format
+msgid "%1$s: %2$s tokens"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:168
+msgid "Sending"
+msgstr ""
+
+#. translators: 1: sent, 2: total, 3: never sent, 4: changed since sending, 5: with errors.
+#: src/Admin/SettingsPage.php:170
+#, php-format
+msgid "Sent %1$d of %2$d. Never sent: %3$d. Changed since sending: %4$d. With errors: %5$d."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:175
+msgid "Repeat the test"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:176
+#: src/Admin/SettingsPage.php:236
+msgid "Send new and changed"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:176
+msgid "Confirm and send"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:178
+msgid "Resend all"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:194
+msgid "Type"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:195
+msgid "Quality"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:196
+msgid "Items"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:197
+msgid "Sent"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:198
+msgid "To send"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:199
+msgid "Estimated tokens"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:200
+msgid "Estimated size"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:203
+msgid "Summary"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:204
+msgid "Content of a type is sent only after you confirm it. From then on, new and updated content is sent automatically. The size is an estimate based on up to three examples per type."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:225
+msgid "Total"
+msgstr ""
+
+#. translators: %s: list of content types.
+#: src/Admin/SettingsPage.php:231
+#, php-format
+msgid "To confirm: %s"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:235
+msgid "Repeat all tests"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:236
+msgid "Confirm and send everything"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:238
+msgid "Resend everything"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:250
+msgid "Good"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:251
+msgid "Needs improvement"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:252
+msgid "Poor"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:253
+msgid "Test in progress: reload the page in a few seconds."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:254
+msgid "No content to send."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:271
+msgid "In progress, reload the page to update"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:272
+msgid "Completed"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:273
+msgid "Stopped"
+msgstr ""
+
+#. translators: 1: status, 2: sent, 3: unchanged, 4: removed, 5: errors, 6: last error.
+#: src/Admin/SettingsPage.php:276
+#, php-format
+msgid "Last bulk send. %1$s: %2$d sent, %3$d unchanged, %4$d removed, %5$d errors. %6$s"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:288
+msgid "Resend content that has not changed too? On large sites this can take a while."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:326
+msgid "Prompt, statuses, taxonomies and custom fields"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:329
+msgid "Pages are always part of the knowledge."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:333
+msgid "Prompt: what this content type represents"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:337
+msgid "Statuses"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:338
+msgid "Warning: the chatbot can also reveal to visitors the unpublished content you include."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:341
+msgid "Taxonomies"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:344
+msgid "Custom fields by exact name"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:345
+msgid "Warning: the chatbot can reveal to visitors the value of every field you choose, by name or by prefix. Do not include internal notes or confidential data."
+msgstr ""
+
+#. translators: %d: number of items read.
+#: src/Admin/SettingsPage.php:347
+#, php-format
+msgid "The list contains the fields defined with ACF and those filled in on the %d most recent items. If one is missing, type it below."
+msgstr ""
+
+#. translators: %d: number of fields.
+#: src/Admin/SettingsPage.php:351
+#, php-format
+msgid "Hidden fields (%d)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:352
+msgid "The name starts with \"_\": usually technical or private data"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:355
+msgid "Other names, one per line"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:357
+msgid "Custom fields by prefix"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:358
+msgid "Other prefixes, one per line"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:387
+msgid "What the site is about"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:387
+msgid "Explain who you are, what you offer and who the site is for."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:388
+msgid "How it should answer"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:388
+msgid "Describe tone, length and what to do when the answer is not in the content."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:398
+msgid "The license key is defined in wp-config.php and overrides the one saved here."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:402
+msgid "License key"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:405
+msgid "Leave empty to keep the saved key."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:406
+msgid "Remove the saved key"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:408
+msgid "Shortcode"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:409
+msgid "Add it to your pages, or to the theme with do_shortcode(), where you want the chat to appear."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:423
+msgid "Active"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:424
+msgid "Expired"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:425
+msgid "Suspended"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:432
+msgid "License"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:433
+msgid "Plan"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:434
+msgid "Expires"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:435
+msgid "Knowledge size"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:436
+msgid "Items in the knowledge"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:437
+msgid "Analyses this month"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:438
+msgid "Initial bonus"
+msgstr ""
+
+#. translators: %s: number of analyses.
+#: src/Admin/SettingsPage.php:440
+#, php-format
+msgid "%s analysis available"
+msgid_plural "%s analyses available"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/SettingsPage.php:443
+msgid "Questions this month"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:451
+msgid "Refresh"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:487
+msgid "None found."
+msgstr ""
+
+#. translators: 1: items, 2: tokens, 3: size.
+#: src/Admin/SettingsPage.php:526
+#, php-format
+msgid "%1$s items, %2$s tokens, %3$s"
+msgstr ""
+
+#. translators: 1: amount used, 2: plan limit.
+#: src/Admin/SettingsPage.php:555
+#, php-format
+msgid "%1$s of %2$s"
+msgstr ""
+
+#: src/Messages.php:39
+msgid "The license key is missing."
+msgstr ""
+
+#: src/Messages.php:40
+msgid "The license key does not exist."
+msgstr ""
+
+#: src/Messages.php:41
+msgid "The license has expired."
+msgstr ""
+
+#: src/Messages.php:42
+msgid "The license is suspended."
+msgstr ""
+
+#: src/Messages.php:43
+msgid "The license is already in use on another site."
+msgstr ""
+
+#: src/Messages.php:44
+msgid "The site address is not valid."
+msgstr ""
+
+#: src/Messages.php:45
+msgid "You have reached the limit of your plan."
+msgstr ""
+
+#: src/Messages.php:46
+msgid "Your plan does not include this feature."
+msgstr ""
+
+#: src/Messages.php:47
+msgid "This item is not in the knowledge."
+msgstr ""
+
+#: src/Messages.php:48
+msgid "The item is too large."
+msgstr ""
+
+#: src/Messages.php:49
+msgid "The item contains data the service cannot accept."
+msgstr ""
+
+#: src/Messages.php:50
+msgid "The settings contain data the service cannot accept."
+msgstr ""
+
+#: src/Messages.php:51
+msgid "The item cannot be converted to JSON."
+msgstr ""
+
+#: src/Messages.php:52
+msgid "The item cannot be displayed, so it was not sent."
+msgstr ""
+
+#: src/Messages.php:53
+msgid "The service could not process the item. Try sending it again."
+msgstr ""
+
+#: src/Messages.php:54
+msgid "The service is temporarily unavailable. The plugin will try again."
+msgstr ""
+
+#: src/Messages.php:55
+msgid "The service cannot be reached. The plugin will try again."
+msgstr ""
+
+#. translators: %s: error code.
+#: src/Messages.php:57
+#, php-format
+msgid "Unexpected error (%s)."
+msgstr ""
+
+#: src/Messages.php:68
+msgid "It has no text and no custom fields: check what you are sending."
+msgstr ""
+
+#: src/Messages.php:69
+msgid "It has little text: add custom fields or descriptions."
+msgstr ""
+
+#: src/Messages.php:70
+msgid "It is very long: check that all of it is useful."
+msgstr ""
+
+#: src/Shortcode.php:38
+msgid "Concierge Chat: the license is not active. Only administrators can see this notice."
+msgstr ""

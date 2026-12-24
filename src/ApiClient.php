@@ -129,7 +129,7 @@ final class ApiClient {
 		$base = self::base_url();
 		$key  = Settings::license_key();
 		if ( '' === $key ) {
-			return new \WP_Error( 'concierge_chat_not_configured', __( 'Manca il codice di licenza.', 'concierge-chat' ) );
+			return new \WP_Error( 'concierge_chat_not_configured', 'License key is missing.' );
 		}
 
 		$args = array(
@@ -145,7 +145,7 @@ final class ApiClient {
 		if ( null !== $body ) {
 			$json = wp_json_encode( $body );
 			if ( false === $json ) {
-				return new \WP_Error( 'concierge_chat_encoding', __( 'Contenuto non convertibile in JSON.', 'concierge-chat' ), array( 'status' => 422 ) );
+				return new \WP_Error( 'concierge_chat_encoding', 'Content cannot be encoded as JSON.', array( 'status' => 422 ) );
 			}
 			$args['headers']['Content-Type'] = 'application/json';
 			$args['body']                    = $json;
@@ -162,9 +162,9 @@ final class ApiClient {
 			return is_array( $data ) ? $data : array();
 		}
 		return new \WP_Error(
-			'concierge_chat_' . sanitize_key( $data['error']['code'] ?? 'http_error' ),
-			/* translators: %d: codice di stato HTTP. */
-			sanitize_text_field( $data['error']['message'] ?? sprintf( __( 'Il servizio ha risposto con lo stato %d.', 'concierge-chat' ), $status ) ),
+			Messages::PREFIX . sanitize_key( $data['error']['code'] ?? "http_$status" ),
+			// Descrizione tecnica in inglese: nel pannello va il testo di Messages.
+			sanitize_text_field( $data['error']['message'] ?? "HTTP $status" ),
 			array( 'status' => $status )
 		);
 	}

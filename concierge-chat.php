@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Concierge Chat
- * Description:       Aggiunge al sito un chatbot che risponde ai visitatori usando i contenuti di WordPress scelti come knowledge.
+ * Description:       Lets a chatbot answer your visitors using the WordPress content you choose.
  * Version:           0.1.0
  * Requires at least: 6.2
  * Requires PHP:      8.0
@@ -9,6 +9,7 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       concierge-chat
+ * Domain Path:       /languages
  *
  * @package ConciergeChat
  */

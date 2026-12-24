@@ -107,7 +107,7 @@ final class Syncer {
 	 */
 	private function failed( int $post_id, \WP_Error $error ): \WP_Error {
 		if ( get_post( $post_id ) ) {
-			update_post_meta( $post_id, self::META_ERROR, $error->get_error_message() );
+			update_post_meta( $post_id, self::META_ERROR, Messages::code( $error ) );
 		}
 		return $error;
 	}

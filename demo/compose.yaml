@@ -12,7 +12,7 @@ x-wordpress: &wordpress
     define( 'WP_ENVIRONMENT_TYPE', 'local' );
     define( 'WP_DEBUG_LOG', true );
     define( 'WP_DEBUG_DISPLAY', false );
-    define( 'CONCIERGE_CHAT_API_URL', 'http://127.0.0.1:8787' );
+    define( 'CONCIERGE_CHAT_API_URL', getenv( 'DEMO_API_URL' ) ?: 'http://127.0.0.1:8787' );
 
 x-mock: &mock
   image: node:22-slim
@@ -142,7 +142,27 @@ services:
           wp core install --url=http://localhost:8888 --title=Test --admin_user=admin --admin_password=admin --admin_email=admin@example.test --skip-email
           wp plugin activate advanced-custom-fields elementor concierge-chat
         fi
-        php wp-content/plugins/concierge-chat/tests/integration.php
+        # phpdbg conta anche le righe eseguite: la coverage è l'ultima riga.
+        phpdbg -qrr -d memory_limit=512M wp-content/plugins/concierge-chat/tests/coverage.php
+
+  # Aggiorna le traduzioni dopo aver cambiato un testo: docker compose -f demo/compose.yaml run --rm i18n
+  i18n:
+    image: wordpress:cli-2-php8.3
+    profiles: [i18n]
+    # La cartella è quella del repository: i file restano di chi lancia il comando.
+    user: ${UID:-1000}
+    working_dir: /plugin/languages
+    environment:
+      HOME: /tmp
+    volumes:
+      - ..:/plugin
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        wp i18n make-pot .. concierge-chat.pot --exclude=vendor,tests,demo
+        wp i18n update-po concierge-chat.pot
+        wp i18n make-mo .
+        wp i18n make-php .
 
   mock-test:
     <<: *mock

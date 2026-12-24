@@ -18,6 +18,7 @@ use ConciergeChat\DocumentBuilder;
 use ConciergeChat\Evaluator;
 use ConciergeChat\FieldSampler;
 use ConciergeChat\Html;
+use ConciergeChat\Messages;
 use ConciergeChat\Renderer;
 use ConciergeChat\Settings;
 use ConciergeChat\Syncer;
@@ -36,6 +37,9 @@ $failures = 0;
 function check( string $label, bool $ok ): void {
 	global $failures;
 	$failures += $ok ? 0 : 1;
+	if ( function_exists( 'collect_coverage' ) ) {
+		collect_coverage();
+	}
 	echo ( $ok ? 'ok   ' : 'FAIL ' ) . $label . "\n";
 }
 
@@ -274,7 +278,7 @@ unset( $_GET['tab'] );
 wp_set_current_user( 0 );
 $usage = api( '/v1/license' )[1]['usage'];
 $shown = array( $usage['documents']['used'], $usage['documents']['limit'], $usage['analyses']['used'], $usage['analyses']['limit'], $usage['analyses']['bonus'] );
-$rows  = vsprintf( '%s di %s|%s di %s|%s analisi disponibili', array_map( 'number_format_i18n', $shown ) );
+$rows  = vsprintf( '%s of %s|%s of %s|%s analyses available', array_map( 'number_format_i18n', $shown ) );
 check( 'il pannello distingue documenti, analisi e bonus', array() === array_filter( explode( '|', $rows ), static fn( string $row ): bool => ! str_contains( $panel, "<td>$row</td>" ) ) );
 
 wp_update_post( array( 'ID' => $old, 'post_password' => 'x' ) );
@@ -322,6 +326,7 @@ $pending = Evaluator::results()['corso']['state'];
 remove_filter( 'pre_http_request', $down );
 check( 'un errore di rete programma un nuovo tentativo', false !== wp_next_scheduled( SyncQueue::POST, array( $course, 2 ) ) );
 check( 'anche la valutazione riprova', 'pending' === $pending && false !== wp_next_scheduled( SyncQueue::EVALUATE, array( 2 ) ) );
+check( 'il pannello salva il codice dell\'errore e lo traduce', 'http_request_failed' === ( new Account( new ApiClient() ) )->stored()['error'] && str_contains( Messages::error( 'http_request_failed' ), 'cannot be reached' ) );
 check( 'un errore di rete non spegne la chat', null !== ( new Account( new ApiClient() ) )->widget() );
 
 SyncQueue::clear();
@@ -331,6 +336,32 @@ check( 'con un\'altra licenza si riparte da zero', ! Syncer::is_synced( $course 
 check( 'con la licenza scaduta la chat non compare', '' === do_shortcode( '[concierge_chat]' ) );
 wp_delete_post( $course, true );
 SyncQueue::clear();
+
+/* Codici e traduzioni. */
+$invalid = ( new ApiClient() )->put_config( array() );
+check( 'le API rispondono con un codice', is_wp_error( $invalid ) && 'license_expired' === Messages::code( $invalid ) );
+$codes   = array( 'license_missing', 'license_invalid', 'license_expired', 'license_suspended', 'site_missing', 'site_mismatch', 'quota_exceeded', 'feature_not_enabled', 'document_not_found', 'invalid_body', 'invalid_document', 'invalid_evaluation', 'invalid_config', 'invalid_taxonomies', 'invalid_widget_config', 'indexing_failed', 'internal_error', 'not_configured', 'encoding', 'render', 'http_request_failed', 'http_503' );
+$unknown = array_filter( $codes, static fn( string $code ): bool => str_contains( Messages::error( $code ), $code ) );
+check( 'ogni codice ha un testo', ! $unknown && 'Unexpected error (nuovo_codice).' === Messages::error( 'nuovo_codice' ) && '' === Messages::error( '' ) );
+$issues = array_map( array( Messages::class, 'issue' ), array( 'empty', 'too_short', 'too_long' ) );
+check( 'ogni suggerimento ha un testo', 3 === count( array_unique( $issues ) ) && ! str_contains( implode( $issues ), 'Unexpected' ) );
+
+$plugin = dirname( __DIR__ );
+$mo     = new MO();
+$mo->import_from_file( $plugin . '/languages/concierge-chat-it_IT.mo' );
+$missing = array();
+foreach ( array_merge( glob( $plugin . '/src/*.php' ), glob( $plugin . '/src/*/*.php' ) ) as $file ) {
+	preg_match_all( "/\\b(?:__|_n|esc_html__|esc_attr__)\\( '((?:[^'\\\\\\\\]|\\\\\\\\.)*)'/", file_get_contents( $file ), $found );
+	foreach ( array_map( 'stripslashes', $found[1] ) as $string ) {
+		if ( ! isset( $mo->entries[ $string ] ) ) {
+			$missing[] = $string;
+		}
+	}
+}
+check( 'la traduzione italiana è completa' . ( $missing ? ': manca "' . implode( '", "', $missing ) . '"' : '' ), ! $missing && count( $mo->entries ) > 80 );
+load_textdomain( 'concierge-chat', $plugin . '/languages/concierge-chat-it_IT.mo' );
+check( 'il pannello parla anche italiano', 'La licenza è scaduta.' === Messages::error( 'license_expired' ) );
+unload_textdomain( 'concierge-chat' );
 
 /* Contenuti difficili: qui basta il documento, senza invio. */
 $text = static fn( string $html ): string => Html::text( $html );
@@ -408,7 +439,7 @@ if ( function_exists( 'acf_add_local_field_group' ) ) {
 	( new SettingsPage( new Account( new ApiClient() ), new FieldSampler() ) )->page();
 	$panel = ob_get_clean();
 	check( 'il pannello propone i campi mai compilati, con la loro etichetta', str_contains( $panel, 'posti: Etichetta posti</label>' ) );
-	check( 'il pannello avvisa e separa i campi nascosti', str_contains( $panel, 'Non includere note interne' ) && strpos( $panel, 'value="_nascosto"' ) > strpos( $panel, 'Campi nascosti (1)' ) );
+	check( 'il pannello avvisa e separa i campi nascosti', str_contains( $panel, 'Do not include internal notes' ) && strpos( $panel, 'value="_nascosto"' ) > strpos( $panel, 'Hidden fields (1)' ) );
 } else {
 	echo "--   ACF non attivo: prova saltata\n";
 }
@@ -421,4 +452,7 @@ delete_option( Settings::KNOWLEDGE );
 SyncQueue::clear();
 
 echo $failures ? "\n$failures prove fallite\n" : "\nTutte le prove superate\n";
+if ( function_exists( 'report_coverage' ) ) {
+	report_coverage();
+}
 exit( $failures ? 1 : 0 );

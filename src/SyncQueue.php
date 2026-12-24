@@ -96,7 +96,7 @@ final class SyncQueue {
 			'unchanged' => 0,
 			'removed'   => 0,
 			'errors'    => 0,
-			'message'   => '',
+			'error'     => '',
 		);
 		update_option( self::PROGRESS, '' === $type ? array( '' => $new ) : array( $type => $new ) + self::progress(), false );
 		self::now( self::ALL, array( 0, $type, $run ) );
@@ -160,7 +160,7 @@ final class SyncQueue {
 					continue;
 				}
 				++$progress['errors'];
-				$progress['message'] = $result->get_error_message();
+				$progress['error'] = Messages::code( $result );
 				// Licenza non valida o limite raggiunto: anche i prossimi post fallirebbero.
 				if ( self::is_blocking( $result ) ) {
 					$progress['state'] = 'stopped';

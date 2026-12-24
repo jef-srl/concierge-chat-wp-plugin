@@ -105,12 +105,40 @@ Se il sito usa `DISABLE_WP_CRON`, gli invii partono con il cron di sistema.
 | `concierge_chat_rendered_html` | Modifica l'HTML prima dell'invio |
 | `concierge_chat_document` | Modifica il documento completo |
 
+## Testi e traduzioni
+
+Le API restituiscono codici, per esempio `license_expired`. Il messaggio che li accompagna è tecnico, in inglese, e non si mostra. `Messages` trasforma i codici in testi: un codice nuovo va aggiunto lì. Il plugin salva i codici e non i testi, così ognuno vede il pannello nella propria lingua.
+
+I testi nel codice sono in inglese. La traduzione italiana è in `languages/`. Dopo aver cambiato un testo:
+
+1. aggiorna i file con `docker compose -f demo/compose.yaml run --rm i18n`;
+2. scrivi la traduzione in `languages/concierge-chat-it_IT.po`;
+3. ripeti il primo comando.
+
+I test falliscono se manca una traduzione o se un codice conosciuto non ha un testo.
+
 ## Controlli
 
-- `composer install && composer lint` applica gli standard di codice di WordPress.
+`scripts/check.sh` esegue gli standard di codice, i test di integrazione e il controllo della coverage. È lo stesso comando della pipeline. I singoli passi:
+
+- `composer install && composer lint` applica gli standard di codice di WordPress, scritti in `phpcs.xml.dist`. `composer fix` corregge la formattazione.
 - `docker compose -f demo/compose.yaml run --rm test` esegue i test di integrazione su un sito separato dalla demo, con ACF ed Elementor attivi.
 - `TEST_API_URL=http://host.docker.internal:8790 docker compose -f demo/compose.yaml run --rm test` esegue gli stessi test con il [backend](https://github.com/jef-srl/concierge-chat) in locale al posto del mock. Il suo README spiega come avviarlo.
+- Dal repository del backend, `docker compose -f compose.site.yaml run --rm plugin` avvia tutto ed esegue gli stessi test.
 - `WP_LOAD=/percorso/wp-load.php php tests/integration.php` prova il plugin su un WordPress locale collegato al mock. Azzera le impostazioni del plugin. La prova delle pagine Elementor parte solo se Elementor è attivo.
+
+### Coverage
+
+Il minimo è in `coverage.txt` e può solo salire. In locale si alza da solo quando i test migliorano: il file va nel commit. La pipeline si ferma se la coverage scende o se il minimo è stato abbassato.
+
+## Rilascio
+
+1. Scrivi la stessa versione in `concierge-chat.php` (due punti) e in `readme.txt`.
+2. Pubblica il tag, per esempio `v0.2.0`.
+
+La pipeline esegue tutti i test. Solo se passano crea `concierge-chat.zip`, che si può creare anche a mano con `scripts/build.sh`. Il caricamento sullo store è ancora manuale.
+
+Il mock è in un repository privato: nelle impostazioni di GitHub serve il segreto `MOCK_READ_TOKEN`, con la sola lettura di `concierge-chat-api-mock`.
 
 ## Limiti della bozza
 
@@ -120,4 +148,3 @@ Se il sito usa `DISABLE_WP_CRON`, gli invii partono con il cron di sistema.
 - La sincronizzazione completa lavora per circa 20 secondi alla volta. Su siti grandi riprende alla visita successiva o con il cron di sistema.
 - Nel testo semplice una cella che occupa più righe compare solo nella prima. L'HTML conserva la struttura completa.
 - I campi ACF con immagini e file arrivano ancora come ID.
-- I testi del pannello sono in italiano. Per lo store conviene passare all'inglese e tradurli.

@@ -1,0 +1,44 @@
+# Standard di codice, test su WordPress e coverage del plugin.
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: ["**"]
+  # Chiamata dalla pipeline di rilascio.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  # Commit di confronto: il minimo di coverage non può scendere rispetto a questo.
+  BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+jobs:
+  plugin:
+    # Sui branch di lavoro bastano le pull request.
+    if: github.event_name != 'push' || github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: plugin
+          fetch-depth: 0
+          persist-credentials: false
+      # Il mock è in un repository privato: serve un token con la sola lettura di quel repository.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jef-srl/concierge-chat-api-mock
+          path: concierge-chat-api-mock
+          token: ${{ secrets.MOCK_READ_TOKEN }}
+          persist-credentials: false
+      - run: composer install --no-interaction --no-progress
+        working-directory: plugin
+      - name: Controlli
+        run: plugin/scripts/check.sh

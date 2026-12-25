@@ -1,6 +1,7 @@
 .distignore
 .git
 .gitignore
+.gitattributes
 demo
 CLAUDE.md
 README.md

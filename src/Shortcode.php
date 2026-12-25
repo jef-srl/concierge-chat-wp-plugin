@@ -9,7 +9,7 @@ namespace ConciergeChat;
 
 defined( 'ABSPATH' ) || exit;
 
-/** [concierge_chat] inserisce il contenitore e carica il JavaScript del servizio. */
+/** [concierge_chat] inserisce il web component della chat e carica il suo JavaScript dalla CDN. */
 final class Shortcode {
 
 	public const TAG = 'concierge_chat';
@@ -39,16 +39,13 @@ final class Shortcode {
 				: '';
 		}
 
-		if ( ! wp_script_is( 'concierge-chat-widget' ) ) {
-			// phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- La versione è gestita dal servizio.
-			wp_enqueue_script( 'concierge-chat-widget', $widget['script_url'], array(), null, array( 'in_footer' => true, 'strategy' => 'defer' ) );
-			$config = array(
-				'apiUrl'    => ApiClient::base_url(),
-				'publicKey' => $widget['public_key'],
-				'language'  => substr( determine_locale(), 0, 2 ),
-			);
-			wp_add_inline_script( 'concierge-chat-widget', 'window.ConciergeChatConfig = ' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
-		}
-		return '<div class="concierge-chat" data-concierge-chat></div>';
+		// phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- La versione è gestita dal servizio.
+		wp_enqueue_script( 'concierge-chat-widget', $widget['script_url'], array(), null, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+		return sprintf(
+			'<concierge-chat public-key="%s" api-url="%s" language="%s"></concierge-chat>',
+			esc_attr( $widget['public_key'] ),
+			esc_url( ApiClient::base_url() ),
+			esc_attr( substr( determine_locale(), 0, 2 ) )
+		);
 	}
 }

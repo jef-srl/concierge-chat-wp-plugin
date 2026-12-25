@@ -8,7 +8,7 @@ Prima bozza: il backend reale non esiste ancora, si sviluppa con [concierge-chat
 
 ### Demo pronta all'uso
 
-Serve solo Docker. Clona questo repository e `concierge-chat-api-mock` nella stessa cartella, poi da qui:
+Serve solo Docker. Clona questo repository, `concierge-chat-api-mock` e [`concierge-chat`](https://github.com/jef-srl/concierge-chat), che contiene il widget, nella stessa cartella. Poi da qui:
 
 ```bash
 docker compose -f demo/compose.yaml up
@@ -26,11 +26,11 @@ La demo è il sito di una scuola inventata, con corsi e campi ACF, pagine Elemen
 | `docker compose -f demo/compose.yaml stop` | Ferma la demo e conserva i dati |
 | `docker compose -f demo/compose.yaml down -v` | Cancella tutto: al prossimo avvio si riparte da zero |
 
-Usa le porte 8888 e 8787, aperte solo sul proprio computer. Se il mock è in un'altra cartella, indicala con la variabile `MOCK_DIR`.
+Usa le porte 8888, 8787 e 8788, aperte solo sul proprio computer. Se il mock o il widget sono in un'altra cartella, indicala con `MOCK_DIR` o `WIDGET_DIR`. Dopo una modifica al widget: `docker compose -f demo/compose.yaml restart widget`.
 
 ### WordPress esistente
 
-1. Avvia il mock: `npm start` nel suo repository.
+1. Avvia il mock, con `npm start` nel suo repository, e il widget, con `npm run preview` nella cartella `widget` di `concierge-chat`.
 2. Aggiungi a `wp-config.php`:
 
    ```php
@@ -91,7 +91,7 @@ Il rendering avviene come visitatore anonimo, quindi i contenuti riservati agli 
 
 Insieme ai prompt, `SyncQueue` invia le definizioni delle tassonomie scelte. Ogni documento contiene poi i termini assegnati, con il percorso dalla radice.
 
-Il codice di licenza resta sul server. Nella pagina va solo la chiave pubblica. Oggi arriva dal mock in `GET /v1/license`, ma è una soluzione provvisoria: widget e chat pubblica li definisce Aidapt.
+Il codice di licenza resta sul server. Nella pagina va solo la chiave pubblica, che arriva con `GET /v1/license` insieme all'indirizzo dello script. Lo shortcode li usa per inserire `<concierge-chat>`, il web component della chat: si aggiorna dalla CDN, senza una nuova versione del plugin. Il plugin rilegge questi dati all'apertura del pannello, se hanno più di 15 minuti.
 
 Se il sito usa `DISABLE_WP_CRON`, gli invii partono con il cron di sistema.
 

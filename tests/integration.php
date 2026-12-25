@@ -311,9 +311,8 @@ Settings::confirm();
 wp_update_post( array( 'ID' => $course ) );
 run_queue();
 
-$html   = do_shortcode( '[concierge_chat]' );
-$before = implode( '', wp_scripts()->get_data( 'concierge-chat-widget', 'before' ) ?: array() );
-check( 'lo shortcode carica il widget senza esporre la licenza', str_contains( $html, 'data-concierge-chat' ) && str_contains( $before, 'pk_demo_active' ) && ! str_contains( $before, 'CONCIERGE-DEMO' ) );
+$html = do_shortcode( '[concierge_chat]' );
+check( 'lo shortcode carica il widget senza esporre la licenza', wp_script_is( 'concierge-chat-widget' ) && str_contains( $html, '<concierge-chat public-key="pk_demo_active"' ) && ! str_contains( $html, 'CONCIERGE-DEMO' ) );
 
 $timeout = 0;
 $down    = static function ( $response, array $args ) use ( &$timeout ): WP_Error {
@@ -338,7 +337,13 @@ SyncQueue::clear();
 check( 'prima del cambio di licenza il post risulta inviato', Syncer::is_synced( $course ) );
 update_option( Settings::LICENSE, 'CONCIERGE-DEMO-EXPIRED' );
 check( 'con un\'altra licenza si riparte da zero', ! Syncer::is_synced( $course ) );
-check( 'con la licenza scaduta la chat non compare', '' === do_shortcode( '[concierge_chat]' ) );
+$user = get_current_user_id();
+wp_set_current_user( 0 );
+$visitor = do_shortcode( '[concierge_chat]' );
+wp_set_current_user( get_users( array( 'role' => 'administrator', 'fields' => 'ID' ) )[0] );
+$admin = do_shortcode( '[concierge_chat]' );
+wp_set_current_user( $user );
+check( 'con la licenza scaduta la chat sparisce e solo chi amministra legge il motivo', '' === $visitor && str_contains( $admin, '<p>' ) && ! str_contains( $admin, 'concierge-chat' ) );
 wp_delete_post( $course, true );
 SyncQueue::clear();
 

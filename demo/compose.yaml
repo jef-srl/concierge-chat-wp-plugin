@@ -36,6 +36,7 @@ services:
     ports:
       - "127.0.0.1:8888:8888"
       - "127.0.0.1:8787:8787"
+      - "127.0.0.1:8788:8788"
     environment: *wordpress
     volumes: &files
       - wordpress:/var/www/html
@@ -68,6 +69,19 @@ services:
     command: sh -c "npm ci --no-audit --no-fund && npm start"
     # Stessa rete di WordPress: 127.0.0.1:8787 vale per il browser e per il server.
     network_mode: service:wordpress
+    depends_on:
+      wordpress:
+        condition: service_healthy
+
+  # La chat, compilata dal suo repository e servita con gli stessi percorsi della CDN.
+  widget:
+    image: node:22-slim
+    working_dir: /app
+    command: sh -c "npm ci --no-audit --no-fund && npx vite build --outDir /tmp/dist && npx vite preview --outDir /tmp/dist --host 0.0.0.0"
+    network_mode: service:wordpress
+    volumes:
+      - ${WIDGET_DIR:-../../concierge-chat/widget}:/app
+      - widget_modules:/app/node_modules
     depends_on:
       wordpress:
         condition: service_healthy
@@ -177,3 +191,4 @@ volumes:
   wordpress:
   db:
   mock_modules:
+  widget_modules:

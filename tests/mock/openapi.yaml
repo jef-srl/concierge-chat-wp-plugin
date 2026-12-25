@@ -733,10 +733,9 @@ components:
         modified_at: { type: [string, 'null'], format: date-time }
         content:
           type: object
-          required: [html, text]
+          required: [html]
           properties:
-            html: { type: string, description: Contenuto renderizzato. }
-            text: { type: string, description: Lo stesso contenuto senza tag. }
+            html: { type: string, description: Contenuto renderizzato da WordPress. Il testo lo ricava il servizio. }
         taxonomies:
           type: array
           items:

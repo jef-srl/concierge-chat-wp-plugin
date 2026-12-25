@@ -19,7 +19,7 @@ const doc = (id: string, text = "La pittura murale asciuga in quattro ore.", ver
   excerpt: "",
   published_at: "2026-12-01T10:00:00Z",
   modified_at: "2026-12-01T10:00:00Z",
-  content: { html: `<p>${text}</p>`, text },
+  content: { html: `<p>${text}</p>` },
   taxonomies: [],
   fields: { orari_0_giorno: "lunedì" },
 });

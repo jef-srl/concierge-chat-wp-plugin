@@ -49,10 +49,8 @@ final class DocumentBuilder {
 			'excerpt'           => Html::plain( $post->post_excerpt ),
 			'published_at'      => self::date( $post->post_date_gmt ),
 			'modified_at'       => self::date( $post->post_modified_gmt ),
-			'content'           => array(
-				'html' => $html,
-				'text' => Html::text( $html ),
-			),
+			// Come content.rendered nelle API di WordPress: il testo lo ricava il servizio.
+			'content'           => array( 'html' => $html ),
 			'taxonomies'        => $this->taxonomies( $post, $config['taxonomies'] ?? array() ),
 			// Oggetto anche da vuoto: in JSON un array PHP vuoto diventerebbe [].
 			'fields'            => (object) $this->fields( $post, $config['fields'] ?? array(), $config['prefixes'] ?? array() ),

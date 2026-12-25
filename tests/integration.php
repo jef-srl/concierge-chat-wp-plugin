@@ -21,6 +21,7 @@ use ConciergeChat\Html;
 use ConciergeChat\Messages;
 use ConciergeChat\Renderer;
 use ConciergeChat\Settings;
+use ConciergeChat\Shortcode;
 use ConciergeChat\Syncer;
 use ConciergeChat\SyncQueue;
 use ConciergeChat\SyncStatus;
@@ -80,9 +81,14 @@ function api( string $path ): array {
 	return array( wp_remote_retrieve_response_code( $response ), json_decode( wp_remote_retrieve_body( $response ), true ) );
 }
 
+/** Testo di un documento arrivato al servizio, senza tag. */
+function sent_text( int $post_id ): string {
+	return trim( wp_strip_all_tags( api( "/v1/documents/$post_id" )[1]['content']['html'] ?? '' ) );
+}
+
 wp_remote_post( ApiClient::base_url() . '/_mock/reset' );
 SyncQueue::clear();
-foreach ( array( Settings::KNOWLEDGE, Settings::LICENSE, Settings::PROMPTS, Settings::CONFIRMED, Evaluator::OPTION, Account::OPTION, SyncQueue::PROGRESS ) as $option ) {
+foreach ( array( Settings::KNOWLEDGE, Settings::LICENSE, Settings::PROMPTS, Settings::APPEARANCE, Settings::CONFIRMED, Evaluator::OPTION, Account::OPTION, SyncQueue::PROGRESS ) as $option ) {
 	delete_option( $option );
 }
 register_post_type( 'corso', array( 'public' => true, 'label' => 'Corsi', 'supports' => array( 'title', 'editor', 'revisions' ) ) );
@@ -146,7 +152,7 @@ check( 'il campione trova i campi compilati, senza riferimenti ACF', array( 'dur
 wp_update_post( array( 'ID' => $course, 'post_status' => 'publish' ) );
 check( 'la pubblicazione crea un solo evento', 1 === run_queue() );
 [ , $doc ] = api( "/v1/documents/$course" );
-check( 'titolo e testo sono puliti', 'Stucco & Calce' === $doc['title'] && str_contains( $doc['content']['text'], 'Prima riga' ) );
+check( 'titolo e testo sono puliti', 'Stucco & Calce' === $doc['title'] && 1 === preg_match( '~<p[^>]*>Prima riga</p>~', $doc['content']['html'] ) && array( 'html' ) === array_keys( $doc['content'] ) );
 check( 'lo shortcode è renderizzato nel contesto del post', str_contains( $doc['content']['html'], "Reso per $course" ) );
 check( 'la chat non entra nel contenuto', ! str_contains( $doc['content']['html'], 'concierge' ) );
 check( 'arrivano solo i campi scelti', array( 'durata' => '8 ore', 'orari_0_giorno' => 'lunedì', 'orari_1_giorno' => 'martedì' ) === $doc['fields'] );
@@ -161,7 +167,7 @@ run_queue();
 check( 'un salvataggio senza modifiche non consuma il piano', api( '/v1/license' )[1]['usage']['analyses']['used'] === $used );
 wp_update_post( array( 'ID' => $course, 'post_content' => 'Testo nuovo' ) );
 wp_update_post( array( 'ID' => $course, 'post_content' => 'Testo nuovissimo' ) );
-check( 'due modifiche ravvicinate danno un invio solo', 1 === run_queue() && 'Testo nuovissimo' === api( "/v1/documents/$course" )[1]['content']['text'] );
+check( 'due modifiche ravvicinate danno un invio solo', 1 === run_queue() && 'Testo nuovissimo' === sent_text( $course ) );
 
 $builder = new DocumentBuilder( new Renderer() );
 $client  = new ApiClient();
@@ -172,7 +178,7 @@ wp_update_post( array( 'ID' => $course, 'post_content' => 'Testo definitivo' ) )
 run_queue();
 $answer = $client->put_document( $late );
 settle();
-check( 'un invio partito prima e arrivato dopo non sovrascrive', 'superseded' === $answer['status'] && 'Testo definitivo' === api( "/v1/documents/$course" )[1]['content']['text'] );
+check( 'un invio partito prima e arrivato dopo non sovrascrive', 'superseded' === $answer['status'] && 'Testo definitivo' === sent_text( $course ) );
 check( 'nemmeno un\'eliminazione in ritardo toglie il contenuto nuovo', 'superseded' === $client->delete_document( $course, $before )['status'] && 200 === api( "/v1/documents/$course" )[0] );
 $used = api( '/v1/license' )[1]['usage']['analyses']['used'];
 wp_update_post( array( 'ID' => $course ) );
@@ -200,7 +206,7 @@ if ( class_exists( '\Elementor\Plugin' ) ) {
 	$sent = array();
 	foreach ( array_keys( $built ) as $page ) {
 		$content       = api( "/v1/documents/$page" )[1]['content'];
-		$sent[ $page ] = str_contains( $content['html'], 'concierge' ) ? 'contiene la chat' : $content['text'];
+		$sent[ $page ] = str_contains( $content['html'], 'concierge' ) ? 'contiene la chat' : trim( wp_strip_all_tags( $content['html'] ) );
 	}
 	check( 'le pagine Elementor arrivano con il loro contenuto, senza la chat', $built === $sent );
 	foreach ( array_keys( $built ) as $page ) {
@@ -228,7 +234,7 @@ update_post_meta( $old, Syncer::META_DATE, time() - 60 );
 check( 'i contenuti nuovi e modificati risultano da inviare', array( 'total' => 3, 'sent' => 2, 'changed' => 1, 'errors' => 0 ) === SyncStatus::of( 'corso' ) );
 SyncQueue::push_all( 'corso' );
 run_queue();
-check( 'l\'invio differenziale manda solo quelli', $used + 2 === $indexed() && 2 === SyncQueue::progress()['corso']['sent'] && 'Cambiato' === api( "/v1/documents/$old" )[1]['content']['text'] );
+check( 'l\'invio differenziale manda solo quelli', $used + 2 === $indexed() && 2 === SyncQueue::progress()['corso']['sent'] && 'Cambiato' === sent_text( $old ) );
 SyncQueue::push_all( 'corso', true );
 run_queue();
 check( 'il reinvio manda tutti i contenuti del tipo, e solo di quello', 3 === SyncQueue::progress()['corso']['sent'] && ! isset( SyncQueue::progress()['page'] ) );
@@ -314,6 +320,44 @@ run_queue();
 
 $html = do_shortcode( '[concierge_chat]' );
 check( 'lo shortcode carica il widget senza esporre la licenza', wp_script_is( 'concierge-chat-widget' ) && str_contains( $html, '<concierge-chat public-key="pk_demo_active"' ) && ! str_contains( $html, 'CONCIERGE-DEMO' ) );
+
+/* Aspetto e pulsante flottante. Ogni prova è una pagina nuova. */
+$footer = static function ( string $content = '', bool $head = false ): string {
+	$chat = new Shortcode( new Account( new ApiClient() ) );
+	remove_all_actions( 'wp_footer' );
+	$chat->register();
+	if ( $head ) {
+		$seo = static fn() => do_shortcode( '[concierge_chat]' );
+		remove_all_actions( 'wp_head' );
+		add_action( 'wp_head', $seo );
+		do_action( 'wp_head' );
+	}
+	ob_start();
+	echo do_shortcode( $content );
+	do_action( 'wp_footer' );
+	return ob_get_clean();
+};
+check( 'senza scelte nel pannello non c\'è alcun pulsante', '' === $footer() );
+$look = array( 'display' => 'floating', 'position' => 'left', 'heading' => 'Chiedi "a noi" <b>x</b>', 'welcome' => "Ciao!\nCerchi un corso?", 'color' => '#A1B2C3' );
+update_option( Settings::APPEARANCE, Settings::sanitize_appearance( $look ) );
+check( 'l\'aspetto si sanifica, e due volte non cambia nulla', array( 'heading' => 'Chiedi "a noi" x', 'color' => '#a1b2c3' ) + $look == Settings::appearance() && Settings::appearance() === Settings::sanitize_appearance( Settings::appearance() ) );
+$colors = array_map( static fn( $color ): string => Settings::sanitize_appearance( array( 'color' => $color ) )['color'], array( 'red', '#fff', "#a1b2c3\n", '#a1b2c3;background:url(x)', array( '#a1b2c3' ) ) );
+check( 'passa solo un colore nella forma #rrggbb', array( '' ) === array_values( array_unique( $colors ) ) );
+$button = $footer();
+check( 'il pulsante flottante ha posizione, testi e colore scelti', 1 === substr_count( $button, '<concierge-chat ' ) && str_contains( $button, 'mode="floating" position="left"' ) && str_contains( $button, 'heading="Chiedi &quot;a noi&quot; x" welcome="Ciao!' ) && str_contains( $button, 'style="--concierge-chat-accent:#a1b2c3"' ) );
+$inline = $footer( '[concierge_chat]' );
+check( 'con lo shortcode nella pagina il pulsante non si aggiunge', 1 === substr_count( $inline, '<concierge-chat ' ) && ! str_contains( $inline, 'floating' ) && str_contains( $inline, 'heading=' ) );
+check( 'uno shortcode letto nell\'intestazione non conta', str_contains( $footer( '', true ), 'mode="floating"' ) );
+$_GET['tab'] = 'appearance';
+require_once ABSPATH . 'wp-admin/includes/admin.php';
+wp_set_current_user( (int) get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0] );
+ob_start();
+( new SettingsPage( new Account( new ApiClient() ), new FieldSampler() ) )->page();
+$panel = ob_get_clean();
+unset( $_GET['tab'] );
+wp_set_current_user( 0 );
+check( 'la scheda Aspetto mostra le scelte salvate', 1 === preg_match( '/value="floating"\s+checked/', $panel ) && 1 === preg_match( '/value="left"\s+checked/', $panel ) && str_contains( $panel, 'value="#a1b2c3"' ) && str_contains( $panel, 'Cerchi un corso?</textarea>' ) );
+delete_option( Settings::APPEARANCE );
 
 $release = array( 'name' => 'Concierge Chat', 'slug' => 'concierge-chat', 'version' => '99.0.0', 'homepage' => 'https://example.test/v99.0.0', 'download_url' => 'https://example.test/concierge-chat.zip', 'requires' => '6.2', 'requires_php' => '8.0', 'tested' => '7.2', 'sections' => array( 'changelog' => 'Novità' ) );
 $github  = static function ( $response, array $args, string $url ) use ( &$release ) {
@@ -402,11 +446,6 @@ check( 'il pannello parla anche italiano', 'La licenza è scaduta.' === Messages
 unload_textdomain( 'concierge-chat' );
 
 /* Contenuti difficili: qui basta il documento, senza invio. */
-$text = static fn( string $html ): string => Html::text( $html );
-check( 'le celle di una tabella restano separate', "Categoria | Intero\nMusei | 9 €\n| 12 €" === $text( '<table><thead><tr><th>Categoria</th><th>Intero</th></tr></thead><tbody><tr><td><p>Musei</p></td> <td><p>9 €</p></td></tr><tr><td></td><td>12 €</td></tr></tbody></table>' ) );
-check( 'domanda e risposta stanno su righe diverse', "I bambini pagano?\nNo.\nSconti?\nSì." === $text( '<details><summary>I bambini pagano?</summary>No.</details><dl><dt>Sconti?</dt><dd>Sì.</dd></dl>' ) );
-check( 'didascalie, codice ed elenchi annidati vanno a capo', "Tariffe\nA\nx\ny\nLazio\nRoma" === $text( '<table><caption>Tariffe</caption><tr><td>A</td></tr></table><pre>x</pre>y<ul><li>Lazio<ul><li>Roma</li></ul></li></ul>' ) );
-
 $dirty = '<p>Prima</p><script type="module">var a = "<p>no</p>";</script><STYLE>p{}</STYLE><noscript>no</noscript><img alt="Mappa: data:oggi" data-lazy-src="data:image/png;base64,AAAA" src=\'data:image/svg+xml,%3Csvg%3E\'><img src="https://example.test/a.png"><p>Dopo</p>';
 check( 'script, stili e file incorporati spariscono, il resto no', '<p>Prima</p><img alt="Mappa: data:oggi"  ><img src="https://example.test/a.png"><p>Dopo</p>' === Html::clean( $dirty ) );
 check( 'gli shortcode orfani spariscono, il testo che racchiudono no', '<p>Testo</p> e Prenota' === Html::without_orphan_shortcodes( '[vc_row][galleria id=&#8221;5&#8243;]<p>Testo</p>[/vc_row] e [bottone url="x"]Prenota[/bottone]' ) );

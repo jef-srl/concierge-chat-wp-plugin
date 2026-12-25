@@ -4,7 +4,7 @@ Tags: chatbot, ai, chat, knowledge base
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,14 +20,18 @@ A license from Aidapt is required.
 
 This plugin connects to the Aidapt service, which stores the selected content and generates the chat answers.
 
-* After you enter a license key, the plugin sends the site address, the license key, the prompts and the content you selected (title, address, dates, rendered text, taxonomies and custom fields).
-* On pages with the shortcode, the visitor's browser loads a script from Aidapt and sends it the questions typed in the chat.
+* After you enter a license key, the plugin sends the site address, the license key, the prompts and the content you selected (title, address, dates, rendered HTML, taxonomies and custom fields).
+* On pages that show the chat (with the shortcode, or all pages if you enable the floating button), the visitor's browser loads a script from Aidapt and sends it the questions typed in the chat.
 
 The plugin also asks GitHub whether a new version is available. It sends no site content.
 
 Terms of service and privacy policy: to be added before publication.
 
 == Changelog ==
+
+= 0.3.0 =
+* New Appearance tab: a floating chat button on every page, its position, and the title, welcome message and main color of the chat.
+* Content is sent as WordPress renders it. The service extracts the text, so headings, lists and tables keep their meaning.
 
 = 0.2.0 =
 * Test a sample of each content type, see its quality and estimated size, then confirm before anything is sent.

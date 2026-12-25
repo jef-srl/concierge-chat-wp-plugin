@@ -15,6 +15,8 @@ final class Settings {
 	public const KNOWLEDGE = 'concierge_chat_knowledge';
 	public const LICENSE   = 'concierge_chat_license';
 	public const PROMPTS   = 'concierge_chat_prompts';
+	/** Dove e come si vede la chat. */
+	public const APPEARANCE = 'concierge_chat_appearance';
 	/** Tipi confermati dopo la valutazione: solo questi si inviano. */
 	public const CONFIRMED = 'concierge_chat_confirmed';
 
@@ -83,6 +85,15 @@ final class Settings {
 	 */
 	public static function prompts(): array {
 		return wp_parse_args( (array) get_option( self::PROMPTS, array() ), array( 'site' => '', 'answers' => '' ) );
+	}
+
+	/**
+	 * Aspetto della chat. Titolo, saluto e colore vuoti lasciano quelli del widget.
+	 *
+	 * @return array{display: string, position: string, heading: string, welcome: string, color: string}
+	 */
+	public static function appearance(): array {
+		return self::sanitize_appearance( get_option( self::APPEARANCE, array() ) );
 	}
 
 	/**
@@ -262,6 +273,25 @@ final class Settings {
 		return array(
 			'site'    => sanitize_textarea_field( $input['site'] ?? '' ),
 			'answers' => sanitize_textarea_field( $input['answers'] ?? '' ),
+		);
+	}
+
+	/**
+	 * Sanifica l'aspetto della chat.
+	 *
+	 * @param mixed $input Valore inviato dal form, o già sanificato.
+	 * @return array{display: string, position: string, heading: string, welcome: string, color: string}
+	 */
+	public static function sanitize_appearance( $input ): array {
+		$input = is_array( $input ) ? $input : array();
+		$color = $input['color'] ?? '';
+		return array(
+			'display'  => 'floating' === ( $input['display'] ?? '' ) ? 'floating' : 'shortcode',
+			'position' => 'left' === ( $input['position'] ?? '' ) ? 'left' : 'right',
+			'heading'  => sanitize_text_field( $input['heading'] ?? '' ),
+			'welcome'  => sanitize_textarea_field( $input['welcome'] ?? '' ),
+			// Finisce in un attributo style: solo la forma #rrggbb.
+			'color'    => is_string( $color ) && preg_match( '/\A#[0-9a-f]{6}\z/i', $color ) ? strtolower( $color ) : '',
 		);
 	}
 

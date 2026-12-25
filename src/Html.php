@@ -1,6 +1,6 @@
 <?php
 /**
- * Pulizia dell'HTML e conversione in testo semplice.
+ * Pulizia dell'HTML renderizzato.
  *
  * @package ConciergeChat
  */
@@ -11,9 +11,6 @@ defined( 'ABSPATH' ) || exit;
 
 /** Funzioni senza stato sull'HTML da inviare. */
 final class Html {
-
-	/** Segnaposto tra due celle: un carattere di controllo non si confonde con il testo. */
-	private const CELL = "\x1F";
 
 	/**
 	 * Toglie ciò che pesa e non informa: script, stili e file incorporati negli attributi.
@@ -81,27 +78,5 @@ final class Html {
 	 */
 	public static function plain( string $value ): string {
 		return trim( html_entity_decode( wp_strip_all_tags( $value ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
-	}
-
-	/**
-	 * Testo semplice che conserva gli a capo tra i blocchi e la separazione tra le celle.
-	 *
-	 * @param string $html HTML renderizzato.
-	 */
-	public static function text( string $html ): string {
-		$blocks = 'p|div|h[1-6]|li|tr|section|article|blockquote|figcaption|summary|dt|dd|caption|pre|table|ul|ol|dl';
-		$html   = preg_replace(
-			array(
-				// Con la cella si chiudono anche i suoi paragrafi, che altrimenti manderebbero a capo.
-				'~(?:\s|</(?:p|div)>|<br\s*/?>)*+</t[dh]>\s*(?=<t[dh]\b)~i',
-				// Un elenco o una tabella possono iniziare subito dopo del testo, per esempio in una voce di elenco.
-				"~<br\s*/?>|</(?:$blocks)>|<(?:ul|ol|dl|table|pre)\b[^>]*>~i",
-			),
-			array( self::CELL, "$0\n" ),
-			$html
-		);
-		$text   = self::plain( (string) $html );
-		$text   = preg_replace( array( '/[ \t\x{00A0}]+/u', '/\s*\n\s*/u', '/ ?' . self::CELL . ' ?/' ), array( ' ', "\n", ' | ' ), $text );
-		return trim( (string) preg_replace( '/^ | $/m', '', (string) $text ) );
 	}
 }

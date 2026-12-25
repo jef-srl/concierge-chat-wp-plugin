@@ -20,7 +20,7 @@ use ConciergeChat\SyncStatus;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Quattro schede: knowledge, risposte, licenza, abbonamento. */
+/** Cinque schede: knowledge, risposte, aspetto, licenza, abbonamento. */
 final class SettingsPage {
 
 	private const SLUG   = 'concierge-chat';
@@ -55,6 +55,7 @@ final class SettingsPage {
 		register_setting( 'concierge_chat_knowledge', Settings::KNOWLEDGE, array( 'type' => 'array', 'sanitize_callback' => array( Settings::class, 'sanitize_knowledge' ) ) );
 		register_setting( 'concierge_chat_license', Settings::LICENSE, array( 'type' => 'string', 'sanitize_callback' => array( Settings::class, 'sanitize_license' ) ) );
 		register_setting( 'concierge_chat_prompts', Settings::PROMPTS, array( 'type' => 'array', 'sanitize_callback' => array( Settings::class, 'sanitize_prompts' ) ) );
+		register_setting( 'concierge_chat_appearance', Settings::APPEARANCE, array( 'type' => 'array', 'sanitize_callback' => array( Settings::class, 'sanitize_appearance' ) ) );
 	}
 
 	/** Pulsanti del pannello. */
@@ -85,10 +86,11 @@ final class SettingsPage {
 	/** Pagina con le schede. */
 	public function page(): void {
 		$tabs = array(
-			'knowledge' => __( 'Knowledge', 'concierge-chat' ),
-			'prompts'   => __( 'Answers', 'concierge-chat' ),
-			'license'   => __( 'License and shortcode', 'concierge-chat' ),
-			'account'   => __( 'Subscription', 'concierge-chat' ),
+			'knowledge'  => __( 'Knowledge', 'concierge-chat' ),
+			'prompts'    => __( 'Answers', 'concierge-chat' ),
+			'appearance' => __( 'Appearance', 'concierge-chat' ),
+			'license'    => __( 'License and shortcode', 'concierge-chat' ),
+			'account'    => __( 'Subscription', 'concierge-chat' ),
 		);
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Solo navigazione.
 		$current = sanitize_key( $_GET['tab'] ?? '' );
@@ -391,6 +393,56 @@ final class SettingsPage {
 		echo '</form>';
 	}
 
+	/** Scheda Aspetto. */
+	private function appearance(): void {
+		$look = Settings::appearance();
+		$name = Settings::APPEARANCE;
+		// La tavolozza di WordPress permette anche di togliere il colore scelto.
+		wp_enqueue_style( 'wp-color-picker' );
+		wp_enqueue_script( 'wp-color-picker' );
+		wp_add_inline_script( 'wp-color-picker', 'jQuery( function ( $ ) { $( "#concierge-color" ).wpColorPicker(); } );' );
+
+		echo '<form method="post" action="options.php">';
+		settings_fields( 'concierge_chat_appearance' );
+		echo '<table class="form-table" role="presentation">';
+		self::radio_row(
+			__( 'Where to show the chat', 'concierge-chat' ),
+			$name . '[display]',
+			array(
+				/* translators: %s: shortcode. */
+				'shortcode' => sprintf( __( 'Only where you add the shortcode %s', 'concierge-chat' ), '[' . Shortcode::TAG . ']' ),
+				'floating'  => __( 'Floating button on every page of the site', 'concierge-chat' ),
+			),
+			$look['display'],
+			__( 'Pages with the shortcode show only that chat, without the floating button.', 'concierge-chat' )
+		);
+		self::radio_row( __( 'Button position', 'concierge-chat' ), $name . '[position]', array( 'right' => __( 'Bottom right', 'concierge-chat' ), 'left' => __( 'Bottom left', 'concierge-chat' ) ), $look['position'] );
+		printf(
+			'<tr><th scope="row"><label for="concierge-heading">%s</label></th><td><input type="text" id="concierge-heading" class="regular-text" name="%s[heading]" value="%s"><p class="description">%s</p></td></tr>',
+			esc_html__( 'Title', 'concierge-chat' ),
+			esc_attr( $name ),
+			esc_attr( $look['heading'] ),
+			esc_html__( 'Leave empty to use the default text, in the language of the page.', 'concierge-chat' )
+		);
+		printf(
+			'<tr><th scope="row"><label for="concierge-welcome">%s</label></th><td><textarea id="concierge-welcome" class="large-text" rows="3" name="%s[welcome]">%s</textarea><p class="description">%s</p></td></tr>',
+			esc_html__( 'Welcome message', 'concierge-chat' ),
+			esc_attr( $name ),
+			esc_textarea( $look['welcome'] ),
+			esc_html__( 'Leave empty to use the default text, in the language of the page.', 'concierge-chat' )
+		);
+		printf(
+			'<tr><th scope="row"><label for="concierge-color">%s</label></th><td><input type="text" id="concierge-color" name="%s[color]" value="%s" placeholder="#1d4ed8"><p class="description">%s</p></td></tr>',
+			esc_html__( 'Main color', 'concierge-chat' ),
+			esc_attr( $name ),
+			esc_attr( $look['color'] ),
+			esc_html__( 'Choose a dark color: the text on it is white.', 'concierge-chat' )
+		);
+		echo '</table>';
+		submit_button();
+		echo '</form>';
+	}
+
 	/** Scheda Licenza e shortcode. */
 	private function license(): void {
 		$key = Settings::license_key();
@@ -468,6 +520,24 @@ final class SettingsPage {
 			esc_textarea( $value ),
 			esc_html( $help )
 		);
+	}
+
+	/**
+	 * Riga con una scelta tra più opzioni.
+	 *
+	 * @param string                $legend  Titolo.
+	 * @param string                $name    Nome del campo.
+	 * @param array<string, string> $options Etichette per valore.
+	 * @param string                $chosen  Valore scelto.
+	 * @param string                $help    Aiuto.
+	 */
+	private static function radio_row( string $legend, string $name, array $options, string $chosen, string $help = '' ): void {
+		printf( '<tr><th scope="row">%1$s</th><td><fieldset><legend class="screen-reader-text">%1$s</legend>', esc_html( $legend ) );
+		foreach ( $options as $value => $label ) {
+			printf( '<p><label><input type="radio" name="%s" value="%s" %s> %s</label></p>', esc_attr( $name ), esc_attr( $value ), checked( $value, $chosen, false ), esc_html( $label ) );
+		}
+		echo '' === $help ? '' : '<p class="description">' . esc_html( $help ) . '</p>';
+		echo '</fieldset></td></tr>';
 	}
 
 	/**

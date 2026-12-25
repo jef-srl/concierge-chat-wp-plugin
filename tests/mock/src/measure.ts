@@ -12,11 +12,19 @@ export interface Issue {
 const SHORT_TOKENS = 50;
 const LONG_TOKENS = 4000;
 
+/** Testo del contenuto. Qui basta togliere i tag: il backend conserva titoli, elenchi e tabelle. */
+export function plainText(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** Testo che finisce nella knowledge: titolo, contenuto, termini e campi. */
 export function knowledgeText(doc: KnowledgeDocument): string {
   const terms = doc.taxonomies.flatMap((taxonomy) => taxonomy.terms.map((term) => term.name));
   const fields = Object.entries(doc.fields).map(([key, value]) => `${key}: ${JSON.stringify(value)}`);
-  return [doc.title, doc.excerpt, doc.content.text, ...terms, ...fields].filter(Boolean).join("\n");
+  return [doc.title, doc.excerpt, plainText(doc.content.html), ...terms, ...fields].filter(Boolean).join("\n");
 }
 
 /** Il mock approssima i token con quattro caratteri l'uno. Il backend usa il suo tokenizer. */
@@ -31,7 +39,7 @@ export function assess(doc: KnowledgeDocument) {
   let rating: Rating = "good";
 
   if (size.tokens < SHORT_TOKENS) {
-    const empty = doc.content.text === "" && Object.keys(doc.fields).length === 0;
+    const empty = plainText(doc.content.html) === "" && Object.keys(doc.fields).length === 0;
     rating = empty ? "poor" : "fair";
     issues.push(
       empty

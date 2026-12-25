@@ -28,7 +28,8 @@ export const documentSchema = z.object({
   excerpt: z.string(),
   published_at: z.iso.datetime().nullable(),
   modified_at: z.iso.datetime().nullable(),
-  content: z.object({ html: z.string(), text: z.string() }),
+  /** Contenuto renderizzato. Il testo lo ricava il servizio. */
+  content: z.object({ html: z.string() }),
   taxonomies: z.array(
     z.object({
       name: z.string(),

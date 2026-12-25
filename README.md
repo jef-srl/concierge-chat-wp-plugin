@@ -1,6 +1,6 @@
 # Concierge Chat per WordPress
 
-Plugin che aggiunge al sito un chatbot basato sui contenuti di WordPress. Invia i contenuti scelti al backend sviluppato da Aidapt e mostra la chat con uno shortcode.
+Plugin che aggiunge al sito un chatbot basato sui contenuti di WordPress. Invia i contenuti scelti al backend sviluppato da Aidapt e mostra la chat con uno shortcode o con un pulsante flottante.
 
 Il backend è in [concierge-chat](https://github.com/jef-srl/concierge-chat). I test e la demo ne usano uno simulato, in [`tests/mock`](tests/mock): non serve altro per controllare e rilasciare il plugin.
 
@@ -51,6 +51,19 @@ Usa le porte 8888, 8787 e 8788, aperte solo sul proprio computer. Se il widget �
 
 L'indirizzo predefinito è `ApiClient::DEFAULT_URL`. Ora è un segnaposto e va cambiato quando Aidapt comunica quello di produzione.
 
+## Aspetto della chat
+
+La scheda **Aspetto** decide dove si vede la chat e con quali testi. Le scelte stanno nell'opzione `concierge_chat_appearance`.
+
+| Scelta | Effetto |
+|---|---|
+| **Dove mostrare la chat** | Solo dove c'è lo shortcode, oppure anche un pulsante flottante in tutte le pagine del sito |
+| **Posizione del pulsante** | In basso a destra o a sinistra |
+| **Titolo**, **Messaggio di benvenuto** | Se vuoti valgono quelli del widget, nella lingua della pagina |
+| **Colore principale** | Se vuoto vale quello del widget, oppure `--concierge-chat-accent` nel CSS del sito |
+
+Titolo, saluto e colore valgono anche per lo shortcode. Una pagina con lo shortcode non mostra anche il pulsante. La modalità flottante richiede il widget 0.2.0 o successivo.
+
 ## Valutazione e conferma
 
 Quando si salva la knowledge, `Evaluator` manda ad Aidapt fino a tre esempi per tipo: uno corto, uno medio e uno lungo. Il pannello mostra il giudizio di qualità, i token e il peso stimati per ogni tipo e in totale. Nessun contenuto entra nella knowledge finché il suo tipo non è confermato.
@@ -83,7 +96,7 @@ Per ora si invia solo la lingua principale. Ogni documento ha già un `translati
 4. `DocumentBuilder` unisce il contenuto renderizzato da `Renderer`, le tassonomie e i custom field scelti.
 5. `ApiClient` chiama Aidapt. Con errori temporanei la coda riprova dopo 1, 5, 25 e 125 minuti.
 
-Prima dell'invio `Html` toglie script, stili, file incorporati come `data:` e gli shortcode di plugin non più attivi. Nel testo semplice le celle delle tabelle sono separate da `|`.
+Prima dell'invio `Html` toglie script, stili, file incorporati come `data:` e gli shortcode di plugin non più attivi. Il resto parte come lo mostra WordPress, custom field compresi: il documento contiene solo HTML e il testo lo ricava il servizio.
 
 I campi ACF che collegano altri contenuti arrivano con nome e indirizzo invece dell'ID. I collegamenti a contenuti inesistenti, non pubblicati o protetti da password si omettono. Di un utente si invia solo il nome pubblico, e niente se coincide con il nome di accesso o è un'email. Le definizioni di ACF si leggono solo in `Acf`.
 
@@ -154,5 +167,4 @@ Lo store di WordPress.org non ammette aggiornamenti da altre fonti: prima di car
 - Lo stesso vale per il riconoscimento della lingua con WPML e Polylang.
 - Una modifica ai soli custom field, fatta senza salvare il post, non genera un invio. Lo stesso vale per un termine rinominato o spostato e per un contenuto collegato che cambia titolo o non è più pubblico: se ne accorge l'invio differenziale.
 - La sincronizzazione completa lavora per circa 20 secondi alla volta. Su siti grandi riprende alla visita successiva o con il cron di sistema.
-- Nel testo semplice una cella che occupa più righe compare solo nella prima. L'HTML conserva la struttura completa.
 - I campi ACF con immagini e file arrivano ancora come ID.

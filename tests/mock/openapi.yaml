@@ -1,0 +1,776 @@
+openapi: 3.1.0
+info:
+  title: API Aidapt per il plugin WordPress
+  version: 0.5.0
+  description: |
+    Contratto tra il plugin Concierge Chat (JEF) e il backend Aidapt, come lo implementa il mock.
+
+    Le chiamate in /v1 partono dal server del sito, con il codice di licenza. Quella in /chat/v1
+    parte dal browser del visitatore, con la chiave pubblica.
+
+    Ogni errore ha un codice stabile, che il plugin traduce. I messaggi sono tecnici, in inglese, e
+    non si mostrano mai.
+servers:
+  - url: http://127.0.0.1:8787
+    description: Mock locale
+tags:
+  - name: Configurazione
+    description: Licenza, prompt e aspetto del widget.
+  - name: Knowledge
+    description: Contenuti, tassonomie e statistiche.
+  - name: Chat
+    description: Domande dei visitatori e storico delle conversazioni.
+security:
+  - license: []
+paths:
+  /v1/license:
+    get:
+      tags: [Configurazione]
+      summary: Stato della licenza, scadenza, funzioni attive e utilizzo
+      description: Risponde anche con licenza scaduta o sospesa, così il plugin può spiegare il problema.
+      parameters: [{ $ref: '#/components/parameters/Site' }]
+      responses:
+        '200':
+          description: Licenza riconosciuta
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/License' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /v1/config:
+    parameters: [{ $ref: '#/components/parameters/Site' }]
+    get:
+      tags: [Configurazione]
+      summary: Prompt salvati
+      responses:
+        '200':
+          description: Configurazione
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Config' }
+    put:
+      tags: [Configurazione]
+      summary: Salva i prompt e i tipi di contenuto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Config' }
+      responses:
+        '200':
+          description: Configurazione salvata
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Config' }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/widget-config:
+    parameters: [{ $ref: '#/components/parameters/Site' }]
+    get:
+      tags: [Configurazione]
+      summary: Configurazione del widget
+      responses:
+        '200':
+          description: Configurazione, con i valori predefiniti se non è mai stata salvata
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WidgetConfig' }
+        '403': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Configurazione]
+      summary: Salva la configurazione del widget
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WidgetConfig' }
+      responses:
+        '200':
+          description: Configurazione salvata
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WidgetConfig' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/evaluations:
+    parameters: [{ $ref: '#/components/parameters/Site' }]
+    post:
+      tags: [Knowledge]
+      summary: Valuta e misura un campione di un tipo di contenuto
+      description: |
+        Il plugin la chiama durante la configurazione, prima della conferma, con un massimo
+        di tre esempi di lunghezza diversa. Non salva nulla e non consuma il piano.
+        Il plugin usa le misure degli esempi per stimare il peso di tutto il tipo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, prompt, documents]
+              properties:
+                type: { type: string }
+                prompt: { type: string, description: Cosa rappresenta questo tipo di contenuto. }
+                documents:
+                  type: array
+                  minItems: 1
+                  maxItems: 3
+                  items: { $ref: '#/components/schemas/Document' }
+      responses:
+        '200':
+          description: Valutazione
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Evaluation' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/documents:
+    parameters: [{ $ref: '#/components/parameters/Site' }]
+    get:
+      tags: [Knowledge]
+      summary: Elenco dei documenti nella knowledge
+      responses:
+        '200':
+          description: Elenco
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, documents]
+                properties:
+                  total: { type: integer }
+                  documents:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, type, title, url, modified_at, index]
+                      properties:
+                        id: { type: string }
+                        type: { type: string }
+                        title: { type: string }
+                        url: { type: string, format: uri }
+                        modified_at: { type: [string, 'null'], format: date-time }
+                        index: { $ref: '#/components/schemas/Index' }
+  /v1/documents/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Site'
+      - name: id
+        in: path
+        required: true
+        description: ID del post in WordPress, unico dentro la licenza.
+        schema: { type: string }
+    get:
+      tags: [Knowledge]
+      summary: Legge un documento e lo stato della sua indicizzazione
+      responses:
+        '200':
+          description: Documento
+          headers:
+            X-Concierge-Index-Status: { $ref: '#/components/headers/IndexStatus' }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Document'
+                  - type: object
+                    required: [index]
+                    properties:
+                      index: { $ref: '#/components/schemas/Index' }
+        '404': { $ref: '#/components/responses/Error' }
+    head:
+      tags: [Knowledge]
+      summary: Verifica se un documento è stato caricato
+      description: Come GET, ma senza corpo. Per sapere perché un'indicizzazione è fallita serve GET.
+      responses:
+        '200':
+          description: Il documento c'è
+          headers:
+            X-Concierge-Index-Status: { $ref: '#/components/headers/IndexStatus' }
+        '404':
+          description: Il documento non c'è
+    put:
+      tags: [Knowledge]
+      summary: Crea o sostituisce un documento
+      description: |
+        Idempotente. Il documento inviato sostituisce per intero il precedente.
+
+        L'ordine lo decide version, non l'arrivo: una versione più vecchia di quella già ricevuta,
+        o di un'eliminazione, si scarta e risponde 200 superseded. Per il plugin non c'è nulla da
+        riprovare.
+
+        402 riguarda solo i documenti nuovi, quando il piano è al completo: quelli già presenti si
+        aggiornano sempre. Finite le analisi, i documenti si aggiornano senza il modello.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Document' }
+            examples:
+              corso: { externalValue: examples/document.json }
+      responses:
+        '200':
+          description: Contenuto già presente e identico, o versione superata. Non consuma il piano
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentResult' }
+        '202':
+          description: Preso in carico, l'indicizzazione prosegue in background
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentResult' }
+        '402': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Knowledge]
+      summary: Toglie un documento dalla knowledge
+      description: |
+        Il plugin la chiama quando un contenuto non deve più stare nella knowledge: torna in bozza
+        o diventa privato, va nel cestino, viene eliminato, riceve una password, o il suo tipo
+        viene tolto dal pannello.
+
+        Ha effetto subito: da quel momento la chat non può più usare né citare il documento, anche
+        se era ancora in indicizzazione. Funziona anche con licenza scaduta o sospesa e non consuma
+        il piano. È sicuro ripeterla: se il documento non c'è risponde 404, che per il plugin
+        equivale a eliminato. Se è già arrivata una versione più recente del documento non elimina
+        nulla e risponde superseded.
+      parameters:
+        - name: version
+          in: query
+          required: true
+          description: Come version nel documento.
+          schema: { $ref: '#/components/schemas/Version' }
+      responses:
+        '200':
+          description: Eliminato, o richiesta superata
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentResult' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/taxonomies:
+    parameters: [{ $ref: '#/components/parameters/Site' }]
+    get:
+      tags: [Knowledge]
+      summary: Tassonomie definite
+      responses:
+        '200':
+          description: Definizioni
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Taxonomies' }
+        '403': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Knowledge]
+      summary: Definisce le tassonomie usate nei documenti
+      description: |
+        Spiega che cosa sono le tassonomie e a quali tipi di contenuto si applicano.
+        L'elenco sostituisce per intero il precedente. I termini assegnati viaggiano invece
+        in ogni documento, che resta completo da solo: l'ordine delle chiamate non conta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Taxonomies' }
+            examples:
+              corsi: { externalValue: examples/taxonomies.json }
+      responses:
+        '200':
+          description: Definizioni salvate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Taxonomies' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/stats:
+    get:
+      tags: [Knowledge]
+      summary: Quantità e peso di ciò che è nella knowledge
+      description: |
+        Totali per tipo e per stato di indicizzazione. Risponde anche con licenza scaduta o
+        sospesa. I consumi del mese e i limiti del piano sono in GET /v1/license.
+      parameters: [{ $ref: '#/components/parameters/Site' }]
+      responses:
+        '200':
+          description: Statistiche
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Stats' }
+  /v1/chats:
+    get:
+      tags: [Chat]
+      summary: Ultime chat, dalla più recente
+      description: |
+        Richiede la funzione chat_history. Restituisce solo le chat con un messaggio negli ultimi
+        retention_days giorni: il limite dipende dal piano. Le chat possono contenere dati personali.
+      parameters:
+        - $ref: '#/components/parameters/Site'
+        - $ref: '#/components/parameters/Days'
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: cursor
+          in: query
+          description: Valore di next_cursor della pagina precedente.
+          schema: { type: string }
+      responses:
+        '200':
+          description: Elenco delle chat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [retention_days, total, chats, next_cursor]
+                properties:
+                  retention_days: { type: integer }
+                  total: { type: integer, description: Chat nel periodo richiesto. }
+                  chats:
+                    type: array
+                    items: { $ref: '#/components/schemas/ChatSummary' }
+                  next_cursor: { type: [string, 'null'], description: Null nell'ultima pagina. }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/chats/{id}:
+    get:
+      tags: [Chat]
+      summary: Testo completo di una chat
+      description: Richiede la funzione chat_history. Oltre il periodo conservato risponde 404.
+      parameters:
+        - $ref: '#/components/parameters/Site'
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Chat con tutti i messaggi, dal primo all'ultimo
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ChatSummary'
+                  - type: object
+                    required: [messages]
+                    properties:
+                      messages:
+                        type: array
+                        items: { $ref: '#/components/schemas/ChatMessage' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /v1/insights:
+    get:
+      tags: [Chat]
+      summary: Domande e argomenti più frequenti (previsto)
+      description: |
+        Funzione futura, non necessaria per la prima versione. Richiede la funzione premium
+        chat_insights. Copre lo stesso periodo di GET /v1/chats.
+      parameters:
+        - $ref: '#/components/parameters/Site'
+        - $ref: '#/components/parameters/Days'
+      responses:
+        '200':
+          description: Classifiche, al massimo dieci voci ciascuna
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [days, questions, topics]
+                properties:
+                  days: { type: integer, description: Giorni considerati davvero. }
+                  questions:
+                    type: array
+                    items:
+                      type: object
+                      required: [text, count]
+                      properties:
+                        text: { type: string }
+                        count: { type: integer }
+                  topics:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, count]
+                      properties:
+                        name: { type: string }
+                        count: { type: integer }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /chat/v1/messages:
+    post:
+      tags: [Chat]
+      summary: Risponde alla domanda di un visitatore
+      description: |
+        Usa la chiave pubblica della licenza e risponde solo alle pagine del sito a cui è legata, che
+        il browser indica nell'intestazione Origin. Provvisoria: manca l'avvio con captcha.
+      security: [{}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [public_key, message]
+              properties:
+                public_key: { type: string, minLength: 1, maxLength: 100 }
+                session_id:
+                  type: [string, 'null']
+                  maxLength: 100
+                  description: Conversazione da continuare. Se è scaduta o troppo lunga se ne apre un'altra.
+                message: { type: string, minLength: 1, maxLength: 1000 }
+                language: { type: [string, 'null'], maxLength: 20 }
+      responses:
+        '200':
+          description: Risposta
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session_id, answer, sources]
+                properties:
+                  session_id: { type: string, description: Da indicare nella domanda successiva. }
+                  answer: { type: string }
+                  sources: { $ref: '#/components/schemas/Sources' }
+        '402': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    license:
+      type: http
+      scheme: bearer
+      description: Codice di licenza. Non deve mai arrivare al browser.
+  parameters:
+    Site:
+      name: X-Concierge-Site
+      in: header
+      required: true
+      description: Indirizzo del sito. La prima chiamata lega la licenza alla sua origine.
+      schema: { type: string, format: uri }
+    Days:
+      name: days
+      in: query
+      description: Ultimi giorni da considerare. Oltre retention_days vale retention_days.
+      schema: { type: integer, minimum: 1 }
+  headers:
+    IndexStatus:
+      description: Stato dell'indicizzazione.
+      schema: { type: string, enum: [queued, indexed, failed] }
+  responses:
+    Error:
+      description: |
+        Codici: 400 site_missing; 401 license_missing, license_invalid;
+        402 quota_exceeded; 403 license_expired, license_suspended, site_mismatch,
+        feature_not_enabled, chat_unavailable, origin_not_allowed; 404 document_not_found, chat_not_found;
+        422 invalid_document, invalid_config, invalid_widget_config, invalid_taxonomies,
+        invalid_evaluation, invalid_query, invalid_message; 429 too_many_requests.
+        Il plugin riprova solo con 429, 5xx ed errori di rete.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string, description: Codice stabile da tradurre. }
+                  message: { type: string, description: "Descrizione tecnica in inglese, da non mostrare." }
+                  details:
+                    type: array
+                    description: Valori rifiutati, quando il corpo ha la forma giusta ma il contenuto no.
+                    items: { $ref: '#/components/schemas/Detail' }
+  schemas:
+    Detail:
+      type: object
+      required: [field, code]
+      properties:
+        field: { type: string, examples: ['taxonomies[0].name'] }
+        code:
+          type: string
+          description: |
+            too_short, too_long, invalid_format, invalid_url, invalid_date, invalid_version,
+            clock_ahead, mismatch o invalid. L'elenco può crescere.
+        limit:
+          type: integer
+          description: |
+            Limite superato, con too_short e too_long: caratteri di un testo o elementi di un elenco.
+    Version:
+      type: integer
+      format: int64
+      minimum: 1
+      description: |
+        Istante, in millisecondi, in cui il plugin ha iniziato a leggere il contenuto. Non è la data
+        di modifica di WordPress, che non cambia quando si aggiorna solo un custom field.
+        Oltre un giorno nel futuro si rifiuta con 422: l'orologio del sito è sbagliato e il
+        documento non si potrebbe più aggiornare.
+      examples: [1796119200000]
+    Usage:
+      type: object
+      required: [used, limit]
+      properties:
+        used: { type: integer }
+        limit: { type: integer }
+    Size:
+      type: object
+      required: [tokens, bytes]
+      properties:
+        tokens: { type: integer }
+        bytes: { type: integer }
+    Rating: { type: string, enum: [good, fair, poor] }
+    Evaluation:
+      type: object
+      required: [type, rating, samples]
+      properties:
+        type: { type: string }
+        rating: { $ref: '#/components/schemas/Rating' }
+        samples:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/Size'
+              - type: object
+                required: [id, title, rating, issues]
+                properties:
+                  id: { type: string }
+                  title: { type: string }
+                  rating: { $ref: '#/components/schemas/Rating' }
+                  issues:
+                    type: array
+                    items:
+                      type: object
+                      required: [code, message]
+                      properties:
+                        code: { type: string, enum: [empty, too_short, too_long] }
+                        message: { type: string, description: "Descrizione tecnica in inglese, da non mostrare." }
+    License:
+      type: object
+      required: [status, plan, expires_at, site, features, usage]
+      properties:
+        status: { type: string, enum: [active, expired, suspended] }
+        plan:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
+        expires_at: { type: string, format: date-time }
+        site: { type: string, format: uri }
+        features:
+          type: array
+          description: Tutte le funzioni, anche quelle non attive, così il pannello può proporle.
+          items: { $ref: '#/components/schemas/Feature' }
+        usage:
+          type: object
+          required: [period_start, period_end, documents, analyses, chat_queries]
+          properties:
+            period_start: { type: string, format: date-time }
+            period_end: { type: string, format: date-time }
+            documents:
+              allOf: [{ $ref: '#/components/schemas/Usage' }]
+              description: Documenti presenti ora. Eliminarne uno libera un posto.
+            analyses:
+              description: |
+                Documenti nuovi o cambiati analizzati nel mese. Si consumano prima le analisi del
+                mese, poi il bonus.
+              allOf:
+                - $ref: '#/components/schemas/Usage'
+                - type: object
+                  required: [bonus]
+                  properties:
+                    bonus:
+                      type: integer
+                      description: Analisi del bonus iniziale ancora disponibili. Non si azzera a fine mese.
+            chat_queries: { $ref: '#/components/schemas/Usage' }
+    Feature:
+      type: object
+      required: [id, name, premium, enabled]
+      properties:
+        id: { type: string, enum: [chat_history, chat_insights], description: L'elenco può crescere. }
+        name: { type: string, description: 'Nome tecnico in inglese: il plugin traduce id.', examples: [Chat history] }
+        premium: { type: boolean, description: Compresa solo nei piani superiori. }
+        enabled: { type: boolean, description: "Se è false, le sue chiamate rispondono 403 feature_not_enabled." }
+    Index:
+      type: object
+      required: [status, indexed_at, error]
+      properties:
+        status: { type: string, enum: [queued, indexed, failed] }
+        indexed_at: { type: [string, 'null'], format: date-time }
+        error: { type: [string, 'null'], description: 'Codice del motivo, da tradurre: indexing_failed.' }
+    Stats:
+      allOf:
+        - $ref: '#/components/schemas/Size'
+        - type: object
+          required: [documents, by_status, by_type, last_indexed_at]
+          properties:
+            documents: { type: integer }
+            by_status:
+              type: object
+              required: [queued, indexed, failed]
+              properties:
+                queued: { type: integer }
+                indexed: { type: integer }
+                failed: { type: integer }
+            by_type:
+              type: array
+              items:
+                allOf:
+                  - $ref: '#/components/schemas/Size'
+                  - type: object
+                    required: [type, documents]
+                    properties:
+                      type: { type: string }
+                      documents: { type: integer }
+            last_indexed_at: { type: [string, 'null'], format: date-time }
+    Taxonomies:
+      type: object
+      required: [taxonomies]
+      properties:
+        taxonomies:
+          type: array
+          items:
+            type: object
+            required: [name, label, singular_label, description, hierarchical, content_types]
+            properties:
+              name: { type: string, description: "Nome tecnico, lo stesso usato nei documenti." }
+              label: { type: string, examples: [Tecniche] }
+              singular_label: { type: string, examples: [Tecnica] }
+              description: { type: string }
+              hierarchical: { type: boolean, description: I termini possono avere un padre. }
+              content_types:
+                type: array
+                description: Tipi di contenuto a cui si applica, tra quelli di PUT /v1/config.
+                items: { type: string }
+    WidgetConfig:
+      type: object
+      description: Campi provvisori, da definire con Aidapt insieme al widget.
+      required: [title, welcome_message, input_placeholder, primary_color, suggested_questions]
+      properties:
+        title: { type: string, maxLength: 80 }
+        welcome_message: { type: string, maxLength: 500 }
+        input_placeholder: { type: string, maxLength: 80 }
+        primary_color: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' }
+        suggested_questions:
+          type: array
+          maxItems: 5
+          items: { type: string, minLength: 1, maxLength: 200 }
+    ChatSummary:
+      type: object
+      required: [id, language, started_at, last_message_at, message_count, first_question]
+      properties:
+        id: { type: string }
+        language: { type: [string, 'null'] }
+        started_at: { type: string, format: date-time }
+        last_message_at: { type: string, format: date-time }
+        message_count: { type: integer, description: Domande e risposte. }
+        first_question: { type: string }
+    Sources:
+      type: array
+      description: Documenti usati per la risposta. Vuoto per le domande.
+      items:
+        type: object
+        required: [id, title, url]
+        properties:
+          id: { type: string }
+          title: { type: string }
+          url: { type: string, format: uri }
+    ChatMessage:
+      type: object
+      required: [role, text, sources, created_at]
+      properties:
+        role: { type: string, enum: [user, assistant] }
+        text: { type: string }
+        sources: { $ref: '#/components/schemas/Sources' }
+        created_at: { type: string, format: date-time }
+    Config:
+      type: object
+      required: [prompts, content_types]
+      properties:
+        prompts:
+          type: object
+          required: [site, answers]
+          properties:
+            site: { type: string, description: Di cosa parla il sito. }
+            answers: { type: string, description: Come deve rispondere il chatbot. }
+        content_types:
+          type: array
+          description: Tipi di contenuto nella knowledge.
+          items:
+            type: object
+            required: [name, label, prompt]
+            properties:
+              name: { type: string }
+              label: { type: string }
+              prompt: { type: string, description: Cosa rappresenta questo tipo di contenuto. }
+    DocumentResult:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [queued, unchanged, superseded, deleted] }
+        tokens: { type: integer, description: Assente dopo un'eliminazione. }
+        bytes: { type: integer, description: Assente dopo un'eliminazione. }
+    Document:
+      type: object
+      required: [id, version, type, type_label, status, language, translation_group, url, title, name, excerpt, published_at, modified_at, content, taxonomies, fields]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 200 }
+        version: { $ref: '#/components/schemas/Version' }
+        type: { type: string, examples: [product] }
+        type_label: { type: string, examples: [Prodotto] }
+        status: { type: string, examples: [publish] }
+        language: { type: string, examples: [it] }
+        translation_group:
+          type: string
+          description: |
+            ID di correlazione: uguale per tutte le versioni in lingua dello stesso contenuto.
+            Ogni lingua è un documento a sé. Per ora il plugin invia solo la lingua principale.
+        url: { type: string, format: uri }
+        title: { type: string }
+        name: { type: string, description: Slug del post. }
+        excerpt: { type: string }
+        published_at: { type: [string, 'null'], format: date-time }
+        modified_at: { type: [string, 'null'], format: date-time }
+        content:
+          type: object
+          required: [html, text]
+          properties:
+            html: { type: string, description: Contenuto renderizzato. }
+            text: { type: string, description: Lo stesso contenuto senza tag. }
+        taxonomies:
+          type: array
+          items:
+            type: object
+            required: [name, label, terms]
+            properties:
+              name: { type: string }
+              label: { type: string }
+              terms:
+                type: array
+                items:
+                  type: object
+                  required: [id, slug, name, parent, path]
+                  properties:
+                    id: { type: integer }
+                    slug: { type: string }
+                    name: { type: string }
+                    parent: { type: [integer, 'null'] }
+                    path:
+                      type: array
+                      minItems: 1
+                      description: |
+                        Nomi dalla radice al termine. Serve perché il termine padre può non
+                        essere assegnato al contenuto, e allora parent sarebbe un ID senza nome.
+                      items: { type: string }
+                      examples: [[Finiture a calce, Marmorino]]
+        fields:
+          type: object
+          additionalProperties: true
+          description: |
+            Custom field scelti, per nome. Un campo con più valori arriva come array.
+            Un campo ACF che collega un altro contenuto arriva come oggetto con name e, se l'elemento
+            ha una pagina pubblica, url. I collegamenti a contenuti non pubblici o inesistenti si omettono.
+          examples:
+            - orari_0_giorno: lunedì
+              orari_1_giorno: martedì
+              luogo: { name: Piazza dei Tigli, url: https://example.test/luoghi/piazza-dei-tigli/ }

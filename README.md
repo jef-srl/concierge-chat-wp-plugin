@@ -2,13 +2,13 @@
 
 Plugin che aggiunge al sito un chatbot basato sui contenuti di WordPress. Invia i contenuti scelti al backend sviluppato da Aidapt e mostra la chat con uno shortcode.
 
-Prima bozza: il backend reale non esiste ancora, si sviluppa con [concierge-chat-api-mock](https://github.com/jef-srl/concierge-chat-api-mock), che contiene anche il contratto delle API.
+Il backend è in [concierge-chat](https://github.com/jef-srl/concierge-chat). I test e la demo ne usano uno simulato, in [`tests/mock`](tests/mock): non serve altro per controllare e rilasciare il plugin.
 
 ## Avvio in locale
 
 ### Demo pronta all'uso
 
-Serve solo Docker. Clona questo repository, `concierge-chat-api-mock` e [`concierge-chat`](https://github.com/jef-srl/concierge-chat), che contiene il widget, nella stessa cartella. Poi da qui:
+Serve solo Docker. Per vedere anche la chat, clona accanto a questo repository [`concierge-chat`](https://github.com/jef-srl/concierge-chat), che contiene il widget. Poi da qui:
 
 ```bash
 docker compose -f demo/compose.yaml up
@@ -26,11 +26,11 @@ La demo è il sito di una scuola inventata, con corsi e campi ACF, pagine Elemen
 | `docker compose -f demo/compose.yaml stop` | Ferma la demo e conserva i dati |
 | `docker compose -f demo/compose.yaml down -v` | Cancella tutto: al prossimo avvio si riparte da zero |
 
-Usa le porte 8888, 8787 e 8788, aperte solo sul proprio computer. Se il mock o il widget sono in un'altra cartella, indicala con `MOCK_DIR` o `WIDGET_DIR`. Dopo una modifica al widget: `docker compose -f demo/compose.yaml restart widget`.
+Usa le porte 8888, 8787 e 8788, aperte solo sul proprio computer. Se il widget è in un'altra cartella, indicala con `WIDGET_DIR`. Dopo una modifica al widget: `docker compose -f demo/compose.yaml restart widget`.
 
 ### WordPress esistente
 
-1. Avvia il mock, con `npm start` nel suo repository, e il widget, con `npm run preview` nella cartella `widget` di `concierge-chat`.
+1. Avvia il mock, con `pnpm install` e `pnpm start` in `tests/mock`, e il widget, con `pnpm preview` nella cartella `widget` di `concierge-chat`.
 2. Aggiungi a `wp-config.php`:
 
    ```php
@@ -119,7 +119,7 @@ I test falliscono se manca una traduzione o se un codice conosciuto non ha un te
 
 ## Controlli
 
-`scripts/check.sh` esegue gli standard di codice, i test di integrazione e il controllo della coverage. È lo stesso comando della pipeline. I singoli passi:
+`scripts/check.sh` esegue gli standard di codice, i test di integrazione e il controllo della coverage. È lo stesso comando della pipeline, che controlla anche il mock con `pnpm check` in `tests/mock`. I singoli passi:
 
 - `composer install && composer lint` applica gli standard di codice di WordPress, scritti in `phpcs.xml.dist`. `composer fix` corregge la formattazione.
 - `docker compose -f demo/compose.yaml run --rm test` esegue i test di integrazione su un sito separato dalla demo, con ACF ed Elementor attivi.
@@ -137,8 +137,6 @@ Il minimo è in `coverage.txt` e può solo salire. In locale si alza da solo qua
 2. Pubblica il tag, per esempio `v0.2.0`.
 
 La pipeline esegue tutti i test. Solo se passano crea `concierge-chat.zip`, che si può creare anche a mano con `scripts/build.sh`. Il caricamento sullo store è ancora manuale.
-
-Il mock è in un repository privato: nelle impostazioni di GitHub serve il segreto `MOCK_READ_TOKEN`, con la sola lettura di `concierge-chat-api-mock`.
 
 ## Limiti della bozza
 

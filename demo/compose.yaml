@@ -14,17 +14,23 @@ x-wordpress: &wordpress
     define( 'WP_DEBUG_DISPLAY', false );
     define( 'CONCIERGE_CHAT_API_URL', getenv( 'DEMO_API_URL' ) ?: 'http://127.0.0.1:8787' );
 
+# L'immagine contiene solo pnpm: Node.js arriva con i pacchetti, nella versione di package.json.
+x-pnpm: &pnpm
+  # Nessuna domanda a chi avvia. I pacchetti puntano all'archivio di pnpm: sta nello stesso volume.
+  CI: "true"
+  pnpm_config_store_dir: /app/node_modules/.store
+
 x-mock: &mock
-  image: node:22-slim
+  image: ghcr.io/pnpm/pnpm:12.30.1
   working_dir: /app
   environment:
+    <<: *pnpm
     HOST: 0.0.0.0
   volumes:
-    # Il repository del mock va clonato accanto a questo.
-    - ${MOCK_DIR:-../../concierge-chat-api-mock}:/app
+    - ../tests/mock:/app
     - mock_modules:/app/node_modules
   healthcheck:
-    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/').catch(() => process.exit(1))"]
+    test: ["CMD", "node_modules/.bin/node", "-e", "fetch('http://127.0.0.1:8787/').catch(() => process.exit(1))"]
     interval: 2s
     retries: 60
 
@@ -66,7 +72,7 @@ services:
 
   mock:
     <<: *mock
-    command: sh -c "npm ci --no-audit --no-fund && npm start"
+    command: sh -c "pnpm install && pnpm start"
     # Stessa rete di WordPress: 127.0.0.1:8787 vale per il browser e per il server.
     network_mode: service:wordpress
     depends_on:
@@ -75,9 +81,10 @@ services:
 
   # La chat, compilata dal suo repository e servita con gli stessi percorsi della CDN.
   widget:
-    image: node:22-slim
+    image: ghcr.io/pnpm/pnpm:12.30.1
     working_dir: /app
-    command: sh -c "npm ci --no-audit --no-fund && npx vite build --outDir /tmp/dist && npx vite preview --outDir /tmp/dist --host 0.0.0.0"
+    environment: *pnpm
+    command: sh -c "pnpm install && pnpm vite build --outDir /tmp/dist && pnpm vite preview --outDir /tmp/dist --host 0.0.0.0"
     network_mode: service:wordpress
     volumes:
       - ${WIDGET_DIR:-../../concierge-chat/widget}:/app
@@ -182,7 +189,7 @@ services:
     <<: *mock
     profiles: [test]
     # Usa i pacchetti già installati dal mock della demo.
-    command: npm start
+    command: pnpm start
     depends_on:
       mock:
         condition: service_healthy

@@ -1,0 +1,36 @@
+{
+  "name": "concierge-chat-mock",
+  "private": true,
+  "description": "Backend simulato per i test e la demo del plugin",
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "start": "node src/server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "biome check --error-on-warnings . && pnpm typecheck && pnpm test",
+    "contract": "vitest run test/contract.test.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.2.0",
+    "hono": "5.0.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "26.6.12",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
+  }
+}

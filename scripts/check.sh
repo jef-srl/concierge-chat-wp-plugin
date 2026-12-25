@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Tutti i controlli del plugin, gli stessi della pipeline. Servono Docker, PHP, Composer e il
-# repository del mock clonato accanto a questo.
+# Tutti i controlli del plugin, gli stessi della pipeline. Servono Docker, PHP e Composer.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

@@ -5,7 +5,8 @@ Leggi prima `README.md`: spiega avvio, flusso, filtri e limiti della bozza.
 ## Contesto
 
 - JEF sviluppa e pubblica il plugin. Aidapt sviluppa il backend. "Concierge Chat" è un nome provvisorio.
-- Il backend reale non esiste ancora: si lavora con `jef-srl/concierge-chat-api-mock`. Il contratto è il suo `openapi.yaml`. Se cambia la forma di una chiamata, aggiorna entrambi i repository.
+- Il backend è in `jef-srl/concierge-chat`. I test e la demo usano quello simulato in `tests/mock`: non servono altri repository né token.
+- Se cambia la forma di una chiamata, aggiorna insieme plugin, backend e mock (`src/schemas.ts`, `openapi.yaml` e test).
 - Documentazione di progetto: pagina Quill "Descrizione del progetto", sotto "Plugin WordPress Aidapt".
 
 ## Vincoli
@@ -22,6 +23,7 @@ Leggi prima `README.md`: spiega avvio, flusso, filtri e limiti della bozza.
 ## Controlli prima di un commit
 
 - `scripts/check.sh`: standard di codice, test su WordPress e coverage. Se alza `coverage.txt`, il file va nel commit. Non abbassarlo mai.
+- `pnpm check` in `tests/mock`, se cambia il mock.
 
 Commit in formato Conventional Commits, in italiano, senza righe di attribuzione.
 Prima di aggiungere un pacchetto, verifica che la versione sia uscita da almeno un giorno; altrimenti chiedi conferma.

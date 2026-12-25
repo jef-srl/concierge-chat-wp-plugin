@@ -1,0 +1,20 @@
+{
+  "taxonomies": [
+    {
+      "name": "tecnica",
+      "label": "Tecniche",
+      "singular_label": "Tecnica",
+      "description": "Tecnica decorativa insegnata nel corso.",
+      "hierarchical": true,
+      "content_types": ["corso"]
+    },
+    {
+      "name": "livello",
+      "label": "Livelli",
+      "singular_label": "Livello",
+      "description": "Esperienza richiesta per partecipare.",
+      "hierarchical": false,
+      "content_types": ["corso"]
+    }
+  ]
+}

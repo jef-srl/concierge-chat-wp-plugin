@@ -1,0 +1,47 @@
+{
+  "id": "128",
+  "version": 1796119200000,
+  "type": "corso",
+  "type_label": "Corso",
+  "status": "publish",
+  "language": "it",
+  "translation_group": "128",
+  "url": "https://scuola.example/corsi/marmorino-a-calce/",
+  "title": "Marmorino a calce",
+  "name": "marmorino-a-calce",
+  "excerpt": "Due giorni di pratica sul marmorino tradizionale.",
+  "published_at": "2026-11-03T09:00:00Z",
+  "modified_at": "2026-12-18T14:25:10Z",
+  "content": {
+    "html": "<h2>Programma</h2>\n<p>Preparazione del fondo, stesura e lucidatura a ferro.</p>",
+    "text": "Programma\nPreparazione del fondo, stesura e lucidatura a ferro."
+  },
+  "taxonomies": [
+    {
+      "name": "tecnica",
+      "label": "Tecniche",
+      "terms": [
+        {
+          "id": 42,
+          "slug": "marmorino",
+          "name": "Marmorino",
+          "parent": 17,
+          "path": ["Finiture a calce", "Marmorino"]
+        }
+      ]
+    },
+    {
+      "name": "livello",
+      "label": "Livelli",
+      "terms": [{ "id": 8, "slug": "base", "name": "Base", "parent": null, "path": ["Base"] }]
+    }
+  ],
+  "fields": {
+    "durata": "16 ore",
+    "prezzo": "320",
+    "docente": "Anna Rinaldi",
+    "date_0_inizio": "20270116",
+    "date_1_inizio": "20270213",
+    "materiali": ["Calce", "Frattone", "Ferro per lucidare"]
+  }
+}

@@ -24,6 +24,7 @@ use ConciergeChat\Settings;
 use ConciergeChat\Syncer;
 use ConciergeChat\SyncQueue;
 use ConciergeChat\SyncStatus;
+use ConciergeChat\Updates;
 
 // Evita che gli eventi partano da soli: li esegue run_queue().
 define( 'DISABLE_WP_CRON', true );
@@ -313,6 +314,33 @@ run_queue();
 
 $html = do_shortcode( '[concierge_chat]' );
 check( 'lo shortcode carica il widget senza esporre la licenza', wp_script_is( 'concierge-chat-widget' ) && str_contains( $html, '<concierge-chat public-key="pk_demo_active"' ) && ! str_contains( $html, 'CONCIERGE-DEMO' ) );
+
+$release = array( 'name' => 'Concierge Chat', 'slug' => 'concierge-chat', 'version' => '99.0.0', 'homepage' => 'https://example.test/v99.0.0', 'download_url' => 'https://example.test/concierge-chat.zip', 'requires' => '6.2', 'requires_php' => '8.0', 'tested' => '7.2', 'sections' => array( 'changelog' => 'Novità' ) );
+$github  = static function ( $response, array $args, string $url ) use ( &$release ) {
+	// WordPress.org non serve: si prova solo il controllo su GitHub.
+	$found = Updates::INFO_URL === $url ? $release : array( 'plugins' => array(), 'no_update' => array(), 'translations' => array() );
+	return array( 'headers' => array(), 'cookies' => array(), 'filename' => null, 'body' => wp_json_encode( $found ), 'response' => array( 'code' => null === $found ? 404 : 200, 'message' => '' ) );
+};
+$offered = static function (): array {
+	delete_site_transient( 'update_plugins' );
+	wp_update_plugins();
+	$updates = get_site_transient( 'update_plugins' );
+	$file    = plugin_basename( CONCIERGE_CHAT_FILE );
+	return array( $updates->response[ $file ] ?? null, $updates->no_update[ $file ] ?? null );
+};
+require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
+add_filter( 'pre_http_request', $github, 10, 3 );
+$update  = $offered()[0];
+$details = plugins_api( 'plugin_information', array( 'slug' => 'concierge-chat' ) );
+check( 'una versione nuova compare tra gli aggiornamenti', '99.0.0' === $update->new_version && $release['download_url'] === $update->package );
+check( 'i dettagli della versione arrivano dal rilascio', '99.0.0' === $details->version && 'Novità' === $details->sections['changelog'] && $release['download_url'] === $details->download_link );
+check( 'gli altri plugin su GitHub non ricevono questo aggiornamento', false === apply_filters( 'update_plugins_github.com', false, array(), 'altro/altro.php', array() ) );
+$release['version'] = CONCIERGE_CHAT_VERSION;
+check( 'la versione installata non si propone di nuovo', null === $offered()[0] && null !== $offered()[1] );
+$release = null;
+check( 'senza rilasci pubblici non si propone nulla', array( null, null ) === $offered() );
+remove_filter( 'pre_http_request', $github );
+delete_site_transient( 'update_plugins' );
 
 $timeout = 0;
 $down    = static function ( $response, array $args ) use ( &$timeout ): WP_Error {

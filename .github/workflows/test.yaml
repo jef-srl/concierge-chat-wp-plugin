@@ -3,9 +3,7 @@ name: Test
 
 on:
   pull_request:
-  push:
-    branches: ["**"]
-  # Chiamata dalla pipeline di rilascio.
+  # Chiamata dalla pipeline di rilascio, a ogni modifica su main.
   workflow_call:
 
 permissions:
@@ -13,7 +11,7 @@ permissions:
 
 concurrency:
   group: test-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  cancel-in-progress: true
 
 env:
   # Commit di confronto: il minimo di coverage non può scendere rispetto a questo.
@@ -21,8 +19,6 @@ env:
 
 jobs:
   plugin:
-    # Sui branch di lavoro bastano le pull request.
-    if: github.event_name != 'push' || github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -36,7 +32,6 @@ jobs:
 
   # Il backend simulato dei test deve rispettare il contratto.
   mock:
-    if: github.event_name != 'push' || github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:

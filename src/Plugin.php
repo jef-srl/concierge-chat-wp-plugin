@@ -31,6 +31,7 @@ final class Plugin {
 		( new PostWatcher() )->register();
 		( new Shortcode( $account ) )->register();
 		$account->register();
+		Updates::register();
 
 		if ( is_admin() ) {
 			( new Admin\SettingsPage( $account, new FieldSampler() ) )->register();

@@ -133,10 +133,20 @@ Il minimo è in `coverage.txt` e può solo salire. In locale si alza da solo qua
 
 ## Rilascio
 
-1. Scrivi la stessa versione in `concierge-chat.php` (due punti) e in `readme.txt`.
-2. Pubblica il tag, per esempio `v0.2.0`.
+1. Scrivi la nuova versione in `concierge-chat.php` (due punti) e in `readme.txt`, dove vanno aggiunte anche le novità.
+2. Porta la modifica su `main`.
 
-La pipeline esegue tutti i test. Solo se passano crea `concierge-chat.zip`, che si può creare anche a mano con `scripts/build.sh`. Il caricamento sullo store è ancora manuale.
+A ogni modifica su `main` la pipeline esegue tutti i test. Se la versione non è ancora pubblicata crea il tag e il [rilascio](https://github.com/jef-srl/concierge-chat-wp-plugin/releases), con `concierge-chat.zip` e `info.json`. Se la versione non cambia non pubblica nulla.
+
+Per provare un rilascio usa una versione con il trattino, per esempio `0.3.0-beta`: i siti non la vedono. `scripts/build.sh` crea gli stessi file in `dist/`, anche in locale.
+
+### Aggiornamenti dei siti
+
+WordPress legge `info.json` dell'ultimo rilascio e propone la nuova versione tra gli aggiornamenti normali, anche automatici. Se ne occupa `Updates`.
+
+**Funziona solo quando il repository è pubblico**: finché è privato i siti non vedono i rilasci e lo zip si carica a mano da **Plugin → Aggiungi → Carica plugin**. Poi un rilascio arriva da solo sui siti con gli aggiornamenti automatici.
+
+Lo store di WordPress.org non ammette aggiornamenti da altre fonti: prima di caricarci il plugin vanno tolti `src/Updates.php`, la sua riga in `Plugin.php`, i suoi test e `Update URI`.
 
 ## Limiti della bozza
 

@@ -1,11 +1,11 @@
-import { randomUUID } from 'node:crypto';
-import type { KnowledgeDocument, SiteConfig, Taxonomy, WidgetConfig } from './schemas.ts';
+import { randomUUID } from "node:crypto";
+import type { KnowledgeDocument, SiteConfig, Taxonomy, WidgetConfig } from "./schemas.ts";
 
-export type LicenseStatus = 'active' | 'expired' | 'suspended';
+export type LicenseStatus = "active" | "expired" | "suspended";
 
 /** Funzione del servizio, attiva o no secondo il piano. */
 export interface Feature {
-  id: 'chat_history' | 'chat_insights';
+  id: "chat_history" | "chat_insights";
   name: string;
   premium: boolean;
   enabled: boolean;
@@ -25,7 +25,7 @@ export interface Source {
 export interface Chat {
   id: string;
   language: string | null;
-  messages: { role: 'user' | 'assistant'; text: string; sources: Source[]; created_at: string }[];
+  messages: { role: "user" | "assistant"; text: string; sources: Source[]; created_at: string }[];
 }
 
 export interface License {
@@ -68,22 +68,22 @@ function license(
     key: `CONCIERGE-DEMO-${name}`,
     publicKey: `pk_demo_${name.toLowerCase()}`,
     status,
-    plan: premium ? { id: 'premium', name: 'Premium' } : { id: 'demo', name: 'Demo' },
+    plan: premium ? { id: "premium", name: "Premium" } : { id: "demo", name: "Demo" },
     expiresAt: new Date(Date.now() + days * DAY).toISOString(),
     limits: { documents, analyses, queries: 1000 },
     features: [
-      { id: 'chat_history', name: 'Chat history', premium: false, enabled: true },
-      { id: 'chat_insights', name: 'Questions and topics', premium: true, enabled: premium },
+      { id: "chat_history", name: "Chat history", premium: false, enabled: true },
+      { id: "chat_insights", name: "Questions and topics", premium: true, enabled: premium },
     ],
     retentionDays: 30,
     site: null,
     documents: new Map(),
-    config: { prompts: { site: '', answers: '' }, content_types: [] },
+    config: { prompts: { site: "", answers: "" }, content_types: [] },
     widgetConfig: {
-      title: 'Assistente',
-      welcome_message: 'Ciao, come posso aiutarti?',
-      input_placeholder: 'Scrivi una domanda',
-      primary_color: '#1d4ed8',
+      title: "Assistente",
+      welcome_message: "Ciao, come posso aiutarti?",
+      input_placeholder: "Scrivi una domanda",
+      primary_color: "#1d4ed8",
       suggested_questions: [],
     },
     taxonomies: [],
@@ -106,13 +106,13 @@ export class Store {
 
   reset(): void {
     this.licenses = [
-      license('ACTIVE', 'active', 365, 5000),
-      license('EXPIRED', 'expired', -1, 5000),
-      license('SUSPENDED', 'suspended', 365, 5000),
+      license("ACTIVE", "active", 365, 5000),
+      license("EXPIRED", "expired", -1, 5000),
+      license("SUSPENDED", "suspended", 365, 5000),
       // Per provare i limiti: due documenti, un'analisi al mese e due di bonus.
-      license('QUOTA', 'active', 365, 2, false, 1),
+      license("QUOTA", "active", 365, 2, false, 1),
       // Con le funzioni premium attive.
-      license('PREMIUM', 'active', 365, 5000, true),
+      license("PREMIUM", "active", 365, 5000, true),
     ];
   }
 

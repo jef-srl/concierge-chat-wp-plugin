@@ -1,5 +1,5 @@
-import { knowledgeText } from './measure.ts';
-import type { License } from './store.ts';
+import { knowledgeText } from "./measure.ts";
+import type { License } from "./store.ts";
 
 function words(text: string): string[] {
   return text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
@@ -24,7 +24,7 @@ export function answer(license: License, question: string) {
   return {
     answer: best
       ? `[mock] Ho trovato questo in "${best.doc.title}": ${best.doc.content.text.slice(0, 280)}`
-      : '[mock] Non ho trovato una risposta nei contenuti del sito.',
+      : "[mock] Non ho trovato una risposta nei contenuti del sito.",
     sources: matches.map(({ doc }) => ({ id: doc.id, title: doc.title, url: doc.url })),
   };
 }

@@ -16,7 +16,7 @@
     "start": "node src/server.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "check": "biome check --error-on-warnings . && pnpm typecheck && pnpm test",
+    "check": "eslint --max-warnings 0 . && prettier --check *.json && pnpm typecheck && pnpm test",
     "contract": "vitest run test/contract.test.ts"
   },
   "dependencies": {
@@ -25,12 +25,21 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.12",
+    "@eslint/js": "10.0.1",
     "@types/node": "26.6.12",
+    "@typescript/native": "npm:typescript@7.1.2",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
-    "typescript": "7.1.2",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-prettier": "5.5.7",
+    "prettier": "3.10.3",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "8.77.0",
     "vitest": "5.1.2",
     "yaml": "2.9.1"
+  },
+  "prettier": {
+    "printWidth": 120
   }
 }

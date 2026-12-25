@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 const DAY = 86_400_000;
 
@@ -10,7 +10,7 @@ const versionSchema = z
   .number()
   .int()
   .min(1)
-  .refine((version) => version <= Date.now() + DAY, 'clock_ahead');
+  .refine((version) => version <= Date.now() + DAY, "clock_ahead");
 
 /** Corpo di PUT /v1/documents/{id}: un contenuto WordPress già renderizzato. */
 export const documentSchema = z.object({
@@ -106,5 +106,5 @@ export const messageSchema = z.object({
 
 export type KnowledgeDocument = z.infer<typeof documentSchema>;
 export type SiteConfig = z.infer<typeof configSchema>;
-export type Taxonomy = z.infer<typeof taxonomiesSchema>['taxonomies'][number];
+export type Taxonomy = z.infer<typeof taxonomiesSchema>["taxonomies"][number];
 export type WidgetConfig = z.infer<typeof widgetConfigSchema>;

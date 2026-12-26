@@ -4,7 +4,7 @@ Tags: chatbot, ai, chat, knowledge base
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.3.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,6 +28,10 @@ The plugin also asks GitHub whether a new version is available. It sends no site
 Terms of service and privacy policy: to be added before publication.
 
 == Changelog ==
+
+= 0.3.1 =
+* On sites with WPML or Polylang, counts, tests, field examples and content always use the main language, whatever language is selected in the dashboard.
+* Sending all content again no longer calls the service for every translation.
 
 = 0.3.0 =
 * New Appearance tab: a floating chat button on every page, its position, and the title, welcome message and main color of the chat.

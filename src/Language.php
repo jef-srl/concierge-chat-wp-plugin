@@ -9,7 +9,10 @@ namespace ConciergeChat;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Nella knowledge entra solo la lingua principale di WPML o Polylang. */
+/**
+ * Nella knowledge entra solo la lingua principale. Usa gli hook di WPML, che Polylang offre
+ * uguali: senza nessuno dei due vale la lingua del sito.
+ */
 final class Language {
 
 	/**
@@ -18,13 +21,12 @@ final class Language {
 	 * @param \WP_Post $post Post.
 	 */
 	public static function of( \WP_Post $post ): string {
-		$code = '';
-		if ( function_exists( 'pll_get_post_language' ) ) {
-			$code = pll_get_post_language( $post->ID );
-		} elseif ( defined( 'ICL_SITEPRESS_VERSION' ) ) {
-			$details = apply_filters( 'wpml_post_language_details', null, $post->ID );
-			$code    = is_array( $details ) ? ( $details['language_code'] ?? '' ) : '';
+		// Un tipo che non si traduce vale per tutte le lingue.
+		if ( false === apply_filters( 'wpml_is_translated_post_type', null, $post->post_type ) ) {
+			return self::main();
 		}
+		$details = apply_filters( 'wpml_post_language_details', null, $post->ID );
+		$code    = is_array( $details ) ? ( $details['language_code'] ?? '' ) : '';
 		return is_string( $code ) && '' !== $code ? $code : self::main();
 	}
 
@@ -43,23 +45,30 @@ final class Language {
 	 * @param \WP_Post $post Post.
 	 */
 	public static function group( \WP_Post $post ): string {
-		$id = 0;
-		if ( function_exists( 'pll_get_post' ) ) {
-			$id = pll_get_post( $post->ID, self::main() );
-		} elseif ( defined( 'ICL_SITEPRESS_VERSION' ) ) {
-			$id = apply_filters( 'wpml_object_id', $post->ID, $post->post_type, true, self::main() );
-		}
+		$id = apply_filters( 'wpml_object_id', $post->ID, $post->post_type, true, self::main() );
 		return (string) ( $id ? $id : $post->ID );
 	}
 
 	/** Codice della lingua principale del sito. */
 	public static function main(): string {
-		$code = '';
-		if ( function_exists( 'pll_default_language' ) ) {
-			$code = pll_default_language();
-		} elseif ( defined( 'ICL_SITEPRESS_VERSION' ) ) {
-			$code = apply_filters( 'wpml_default_language', null );
-		}
+		$code = apply_filters( 'wpml_default_language', null );
 		return is_string( $code ) && '' !== $code ? $code : substr( get_locale(), 0, 2 );
+	}
+
+	/**
+	 * Esegue un lavoro come se la pagina fosse nella lingua principale: WPML filtra query, termini
+	 * e testi con la lingua corrente, che nel pannello è quella scelta da chi lo usa.
+	 *
+	 * @template T
+	 * @param callable(): T $work Lavoro. Non può contenerne un altro: Polylang non annida i cambi.
+	 * @return T
+	 */
+	public static function in_main( callable $work ) {
+		do_action( 'wpml_switch_language', self::main() );
+		try {
+			return $work();
+		} finally {
+			do_action( 'wpml_switch_language', null );
+		}
 	}
 }

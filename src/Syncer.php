@@ -54,7 +54,9 @@ final class Syncer {
 		if ( ! $post || ! Settings::is_eligible( $post ) ) {
 			// Mai inviato e senza errori: il servizio non può averlo.
 			$unknown = $post && ! self::is_synced( $post_id ) && ! metadata_exists( 'post', $post_id, self::META_ERROR );
-			return $unknown && ! $force ? 'skipped' : $this->remove( $post_id, $version );
+			// Una traduzione non parte mai: anche nel reinvio sarebbe una chiamata a vuoto per ogni lingua.
+			$skip = $unknown && ( ! $force || ! Language::is_main( $post ) );
+			return $skip ? 'skipped' : $this->remove( $post_id, $version );
 		}
 
 		$document = $this->builder->build( $post, $version );

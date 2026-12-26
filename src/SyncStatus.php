@@ -19,6 +19,16 @@ final class SyncStatus {
 	 * @return array{total: int, sent: int, changed: int, errors: int}
 	 */
 	public static function of( string $type ): array {
+		return Language::in_main( static fn(): array => self::counts( $type ) );
+	}
+
+	/**
+	 * Conteggi nella lingua corrente.
+	 *
+	 * @param string $type Tipo di contenuto.
+	 * @return array{total: int, sent: int, changed: int, errors: int}
+	 */
+	private static function counts( string $type ): array {
 		$sent = array( array( 'key' => Syncer::META_HASH ) );
 		add_filter( 'posts_where', array( self::class, 'only_changed' ) );
 		$changed = self::count( $type, $sent );

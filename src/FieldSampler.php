@@ -22,24 +22,31 @@ final class FieldSampler {
 	 */
 	public function sample( string $post_type ): array {
 		global $wpdb;
+		$recent = array(
+			'post_status'    => 'any',
+			'fields'         => 'ids',
+			'posts_per_page' => self::SAMPLE_SIZE,
+			'orderby'        => 'ID',
+			'no_found_rows'  => true,
+		);
+		$ids    = Language::in_main( static fn(): array => ( new \WP_Query( $recent + Settings::scope_query( $post_type ) ) )->posts );
+		if ( ! $ids ) {
+			return array();
+		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Nessuna API elenca i campi di un gruppo di post.
+		$places = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		// phpcs:disable WordPress.DB -- Nessuna API elenca i campi di un gruppo di post; $places contiene solo segnaposto.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT m.meta_key, MAX(LEFT(m.meta_value, 80)) AS example
-				FROM {$wpdb->postmeta} m
-				INNER JOIN (
-					SELECT ID FROM {$wpdb->posts}
-					WHERE post_type = %s AND post_status NOT IN ('auto-draft', 'trash', 'inherit')
-					ORDER BY ID DESC LIMIT %d
-				) p ON p.ID = m.post_id
-				WHERE m.meta_value <> ''
-				GROUP BY m.meta_key
-				ORDER BY m.meta_key",
-				$post_type,
-				self::SAMPLE_SIZE
+				"SELECT meta_key, MAX(LEFT(meta_value, 80)) AS example
+				FROM {$wpdb->postmeta}
+				WHERE post_id IN ($places) AND meta_value <> ''
+				GROUP BY meta_key
+				ORDER BY meta_key",
+				$ids
 			)
 		);
+		// phpcs:enable
 
 		$fields = array();
 		foreach ( $rows as $row ) {

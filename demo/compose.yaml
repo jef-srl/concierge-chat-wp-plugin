@@ -165,6 +165,12 @@ services:
         fi
         # phpdbg conta anche le righe eseguite: la coverage è l'ultima riga.
         phpdbg -qrr -d memory_limit=512M wp-content/plugins/concierge-chat/tests/coverage.php
+        # Secondo giro con Polylang, che ha gli stessi hook di WPML. La prima lingua è la principale.
+        wp plugin is-installed polylang || wp plugin install polylang --version=3.9.3
+        trap 'wp plugin deactivate polylang' EXIT
+        wp plugin activate polylang
+        wp eval 'foreach ( array( "en" => "en_US", "it" => "it_IT" ) as $$slug => $$locale ) { PLL()->model->get_language( $$slug ) || PLL()->model->add_language( array( "slug" => $$slug, "locale" => $$locale, "name" => $$slug, "rtl" => 0, "term_group" => 0 ) ); }'
+        php -d memory_limit=512M wp-content/plugins/concierge-chat/tests/integration.php
 
   # Aggiorna le traduzioni dopo aver cambiato un testo: docker compose -f demo/compose.yaml run --rm i18n
   i18n:

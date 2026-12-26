@@ -139,7 +139,8 @@ final class ApiClient {
 			'headers' => array(
 				'Authorization'    => 'Bearer ' . $key,
 				'Accept'           => 'application/json',
-				'X-Concierge-Site' => home_url( '/' ),
+				// Non home_url(): con un dominio per lingua cambierebbe con la lingua corrente.
+				'X-Concierge-Site' => (string) get_option( 'home' ),
 				'User-Agent'       => 'ConciergeChat/' . CONCIERGE_CHAT_VERSION . '; WordPress/' . get_bloginfo( 'version' ),
 			),
 		);

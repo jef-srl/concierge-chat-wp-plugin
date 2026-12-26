@@ -209,7 +209,7 @@ final class Settings {
 			'has_password'        => false,
 			'ignore_sticky_posts' => true,
 			'suppress_filters'    => false,
-			// Letto da Polylang; WPML in background usa già la lingua principale.
+			// Letto da Polylang. Per WPML la query va fatta dentro Language::in_main().
 			'lang'                => Language::main(),
 		);
 	}

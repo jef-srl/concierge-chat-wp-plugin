@@ -77,7 +77,7 @@ function settle(): void {
 
 /** Legge un'API del mock con la licenza corrente. */
 function api( string $path ): array {
-	$response = wp_remote_get( ApiClient::base_url() . $path, array( 'headers' => array( 'Authorization' => 'Bearer ' . Settings::license_key(), 'X-Concierge-Site' => home_url( '/' ) ) ) );
+	$response = wp_remote_get( ApiClient::base_url() . $path, array( 'headers' => array( 'Authorization' => 'Bearer ' . Settings::license_key(), 'X-Concierge-Site' => get_option( 'home' ) ) ) );
 	return array( wp_remote_retrieve_response_code( $response ), json_decode( wp_remote_retrieve_body( $response ), true ) );
 }
 
@@ -318,6 +318,92 @@ Settings::confirm();
 wp_update_post( array( 'ID' => $course ) );
 run_queue();
 
+/* Siti in più lingue. Con Polylang attivo si usa quello; altrimenti si simulano gli hook documentati di WPML, che è a pagamento. */
+$added = array();
+$first = apply_filters( 'wpml_current_language', null );
+if ( function_exists( 'pll_set_post_language' ) ) {
+	echo "     con Polylang\n";
+	$back   = $first; // Polylang torna alla lingua di inizio richiesta, WPML a quella di prima.
+	$assign = static function ( int $main, int $translated ): void {
+		pll_set_post_language( $main, 'en' );
+		pll_set_post_language( $translated, 'it' );
+		pll_save_post_translations( array( 'en' => $main, 'it' => $translated ) );
+	};
+} else {
+	echo "     con gli hook di WPML simulati\n";
+	$back   = 'it';
+	$spoken = array();
+	$scopes = array();
+	$assign = static function ( int $main, int $translated ) use ( &$spoken ): void {
+		$spoken = array( $main => 'en', $translated => 'it' );
+	};
+	$added  = array(
+		'wpml_default_language'        => static fn(): string => 'en',
+		'wpml_current_language'        => static function () use ( &$scopes ): string {
+			return end( $scopes ) ?: 'en';
+		},
+		'wpml_switch_language'         => static function ( $code ) use ( &$scopes ): void {
+			null === $code ? array_pop( $scopes ) : array_push( $scopes, $code );
+		},
+		'wpml_is_translated_post_type' => static fn( $value, string $type ): bool => 'page' === $type,
+		'wpml_post_language_details'   => static function ( $value, int $post ) use ( &$spoken ): ?array {
+			return isset( $spoken[ $post ] ) ? array( 'language_code' => $spoken[ $post ] ) : null;
+		},
+		'wpml_object_id'               => static function ( $post, $type, $original, $code ) use ( &$spoken ) {
+			return isset( $spoken[ $post ] ) ? array_search( $code, $spoken, true ) : $post;
+		},
+		// Come WPML, le query vedono solo la lingua corrente.
+		'posts_where'                  => static function ( string $where ) use ( &$spoken ): string {
+			$hidden = array_keys( array_diff( $spoken, array( apply_filters( 'wpml_current_language', null ) ) ) );
+			return $hidden ? "$where AND {$GLOBALS['wpdb']->posts}.ID NOT IN (" . implode( ',', $hidden ) . ')' : $where;
+		},
+	);
+	foreach ( $added as $hook => $callback ) {
+		add_filter( $hook, $callback, 10, 4 );
+	}
+}
+add_shortcode( 'prova_lingua', static fn(): string => 'Lingua ' . apply_filters( 'wpml_current_language', null ) );
+$count_before = SyncStatus::of( 'page' )['total'];
+$main         = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Paint', 'post_content' => '[prova_lingua]', 'meta_input' => array( 'resa' => '10 L' ) ) );
+$translated   = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Pittura', 'post_content' => '[prova_lingua]', 'meta_input' => array( 'resa' => '10 mq' ) ) );
+$assign( $main, $translated );
+$calls = array();
+$spy   = static function ( $response, string $context, string $class, array $request, string $url ) use ( &$calls ): void {
+	$calls[] = array( $request['method'], basename( $url ), $request['headers']['X-Concierge-Site'] ?? '' );
+};
+add_action( 'http_api_debug', $spy, 10, 5 );
+// Il pannello aperto in italiano, su un sito con un dominio per lingua.
+do_action( 'wpml_switch_language', 'it' );
+$other = static fn(): string => 'https://it.example.test/';
+add_filter( 'home_url', $other );
+run_queue();
+$sent_page = api( "/v1/documents/$main" )[1];
+check( 'parte solo la lingua principale', 200 === api( "/v1/documents/$main" )[0] && ! in_array( (string) $translated, array_column( $calls, 1 ), true ) );
+check( 'il documento dichiara lingua e gruppo', array( 'en', (string) $main ) === array( $sent_page['language'], $sent_page['translation_group'] ) );
+check( 'il contenuto si legge nella lingua principale', 'Lingua en' === sent_text( $main ) );
+check( 'il sito della licenza non cambia con la lingua', array( get_option( 'home' ) ) === array_values( array_unique( array_filter( array_column( $calls, 2 ) ) ) ) );
+check( 'dopo ogni lavoro torna la lingua di prima', $back === apply_filters( 'wpml_current_language', null ) );
+check( 'i conteggi del pannello valgono per la lingua principale', $count_before + 1 === SyncStatus::of( 'page' )['total'] );
+check( 'gli esempi dei campi sono nella lingua principale', '10 L' === ( ( new FieldSampler() )->sample( 'page' )['resa'] ?? '' ) );
+check( 'un tipo che non si traduce resta incluso', Settings::is_eligible( get_post( $course ) ) && 1 === SyncStatus::of( 'corso' )['total'] );
+$calls = array();
+SyncQueue::push_all( 'page', true );
+run_queue();
+check( 'il reinvio non chiama il servizio per le traduzioni', in_array( (string) $main, array_column( $calls, 1 ), true ) && ! in_array( (string) $translated, array_column( $calls, 1 ), true ) );
+$assign( $translated, $main );
+SyncQueue::push_all( 'page' );
+run_queue();
+check( 'un contenuto che cambia lingua esce dalla knowledge', 404 === api( "/v1/documents/$main" )[0] && 200 === api( "/v1/documents/$translated" )[0] );
+remove_action( 'http_api_debug', $spy );
+remove_filter( 'home_url', $other );
+do_action( 'wpml_switch_language', null );
+wp_delete_post( $main, true );
+wp_delete_post( $translated, true );
+run_queue();
+foreach ( $added as $hook => $callback ) {
+	remove_filter( $hook, $callback );
+}
+
 $html = do_shortcode( '[concierge_chat]' );
 check( 'lo shortcode carica il widget senza esporre la licenza', wp_script_is( 'concierge-chat-widget' ) && str_contains( $html, '<concierge-chat public-key="pk_demo_active"' ) && ! str_contains( $html, 'CONCIERGE-DEMO' ) );
 
@@ -337,7 +423,8 @@ $footer = static function ( string $content = '', bool $head = false ): string {
 	do_action( 'wp_footer' );
 	return ob_get_clean();
 };
-check( 'senza scelte nel pannello non c\'è alcun pulsante', '' === $footer() );
+wp_dequeue_script( 'concierge-chat-widget' );
+check( 'senza scelte nel pannello la chat non compare e non si carica', '' === $footer() && ! wp_script_is( 'concierge-chat-widget' ) );
 $look = array( 'display' => 'floating', 'position' => 'left', 'heading' => 'Chiedi "a noi" <b>x</b>', 'welcome' => "Ciao!\nCerchi un corso?", 'color' => '#A1B2C3' );
 update_option( Settings::APPEARANCE, Settings::sanitize_appearance( $look ) );
 check( 'l\'aspetto si sanifica, e due volte non cambia nulla', array( 'heading' => 'Chiedi "a noi" x', 'color' => '#a1b2c3' ) + $look == Settings::appearance() && Settings::appearance() === Settings::sanitize_appearance( Settings::appearance() ) );

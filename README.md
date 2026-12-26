@@ -86,7 +86,11 @@ Per ogni post inviato `Syncer` salva l'impronta del documento, la data e l'event
 
 ## Lingue
 
-Per ora si invia solo la lingua principale. Ogni documento ha già un `translation_group`, l'ID del post nella lingua principale: quando arriveranno le traduzioni, ogni lingua sarà un documento a sé con lo stesso gruppo.
+Si invia solo la lingua principale di WPML o Polylang, qualunque sia la lingua scelta nel pannello. I tipi di contenuto che non si traducono e i contenuti senza lingua partono sempre. Un contenuto che esiste solo in un'altra lingua non parte.
+
+`Language` usa gli hook di WPML, che Polylang offre uguali. Un sito con Polylang che li ha spenti (`PLL_WPML_COMPAT` a `false`) invierebbe tutte le lingue.
+
+Ogni documento ha già un `translation_group`, l'ID del post nella lingua principale: quando arriveranno le traduzioni, ogni lingua sarà un documento a sé con lo stesso gruppo.
 
 ## Come funziona
 
@@ -135,7 +139,7 @@ I test falliscono se manca una traduzione o se un codice conosciuto non ha un te
 `scripts/check.sh` esegue gli standard di codice, i test di integrazione e il controllo della coverage. È lo stesso comando della pipeline, che controlla anche il mock con `pnpm check` in `tests/mock`. I singoli passi:
 
 - `composer install && composer lint` applica gli standard di codice di WordPress, scritti in `phpcs.xml.dist`. `composer fix` corregge la formattazione.
-- `docker compose -f demo/compose.yaml run --rm test` esegue i test di integrazione su un sito separato dalla demo, con ACF ed Elementor attivi.
+- `docker compose -f demo/compose.yaml run --rm test` esegue i test di integrazione su un sito separato dalla demo, con ACF ed Elementor attivi, poi li ripete con Polylang.
 - `TEST_API_URL=http://host.docker.internal:8790 docker compose -f demo/compose.yaml run --rm test` esegue gli stessi test con il [backend](https://github.com/jef-srl/concierge-chat) in locale al posto del mock. Il suo README spiega come avviarlo.
 - Dal repository del backend, `docker compose -f compose.site.yaml run --rm plugin` avvia tutto ed esegue gli stessi test.
 - `WP_LOAD=/percorso/wp-load.php php tests/integration.php` prova il plugin su un WordPress locale collegato al mock. Azzera le impostazioni del plugin. La prova delle pagine Elementor parte solo se Elementor è attivo.
@@ -164,7 +168,7 @@ Lo store di WordPress.org non ammette aggiornamenti da altre fonti: prima di car
 ## Limiti della bozza
 
 - Il rendering di Elementor è provato con la versione 4.4.4. Quello di WPBakery usa le sue API ma non è ancora stato provato con il plugin installato.
-- Lo stesso vale per il riconoscimento della lingua con WPML e Polylang.
+- La scelta della lingua è provata con Polylang 3.9.3. Di WPML, che è a pagamento, i test simulano gli hook documentati.
 - Una modifica ai soli custom field, fatta senza salvare il post, non genera un invio. Lo stesso vale per un termine rinominato o spostato e per un contenuto collegato che cambia titolo o non è più pubblico: se ne accorge l'invio differenziale.
 - La sincronizzazione completa lavora per circa 20 secondi alla volta. Su siti grandi riprende alla visita successiva o con il cron di sistema.
 - I campi ACF con immagini e file arrivano ancora come ID.

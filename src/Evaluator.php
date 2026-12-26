@@ -76,7 +76,7 @@ final class Evaluator {
 	 * @return array<string, mixed>|\WP_Error
 	 */
 	private function evaluate( string $type, array $config ) {
-		[ $posts, $total ] = $this->sample( $type );
+		[ $posts, $total ] = Language::in_main( fn(): array => $this->sample( $type ) );
 		if ( ! $posts ) {
 			return array( 'state' => 'empty' );
 		}

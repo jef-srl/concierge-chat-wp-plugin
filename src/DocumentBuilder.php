@@ -28,7 +28,18 @@ final class DocumentBuilder {
 	 */
 	public function build( \WP_Post $post, ?int $version = null ) {
 		$version ??= ApiClient::version();
-		$html      = $this->renderer->render( $post );
+		return Language::in_main( fn() => $this->document( $post, $version ) );
+	}
+
+	/**
+	 * Contenuto e dati del documento.
+	 *
+	 * @param \WP_Post $post    Post.
+	 * @param int      $version Versione.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	private function document( \WP_Post $post, int $version ) {
+		$html = $this->renderer->render( $post );
 		if ( is_wp_error( $html ) ) {
 			return $html;
 		}

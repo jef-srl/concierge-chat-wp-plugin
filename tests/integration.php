@@ -477,6 +477,22 @@ $panel = ob_get_clean();
 unset( $_GET['tab'] );
 wp_set_current_user( 0 );
 check( 'la scheda Aspetto mostra le scelte salvate', 1 === preg_match( '/value="floating"\s+checked/', $panel ) && 1 === preg_match( '/value="left"\s+checked/', $panel ) && str_contains( $panel, 'value="#a1b2c3"' ) && str_contains( $panel, 'Cerchi un corso?</textarea>' ) );
+
+/* Prova della chat nel pannello, con la licenza attiva e senza. */
+$test_tab = static function (): string {
+	$_GET['tab'] = 'test';
+	ob_start();
+	( new SettingsPage( new Account( new ApiClient() ), new FieldSampler() ) )->page();
+	unset( $_GET['tab'] );
+	return ob_get_clean();
+};
+$panel = $test_tab();
+check( 'la scheda Prova mostra la chat nella pagina, con l\'aspetto scelto e il tasto per azzerarla', wp_script_is( 'concierge-chat-widget' ) && 1 === substr_count( $panel, '<concierge-chat ' ) && ! str_contains( $panel, 'mode="floating"' ) && str_contains( $panel, 'heading="Chiedi' ) && str_contains( $panel, 'Reset the conversation' ) );
+$state = get_option( Account::OPTION );
+update_option( Account::OPTION, array( 'data' => array( 'status' => 'expired' ) + $state['data'] ) + $state );
+$panel = $test_tab();
+check( 'senza licenza attiva la scheda Prova non mostra la chat', ! str_contains( $panel, '<concierge-chat ' ) && ! str_contains( $panel, 'Reset the conversation' ) );
+update_option( Account::OPTION, $state );
 delete_option( Settings::APPEARANCE );
 
 $release = array( 'name' => 'Concierge Chat', 'slug' => 'concierge-chat', 'version' => '99.0.0', 'homepage' => 'https://example.test/v99.0.0', 'download_url' => 'https://example.test/concierge-chat.zip', 'requires' => '6.2', 'requires_php' => '8.0', 'tested' => '7.2', 'sections' => array( 'changelog' => 'Novità' ) );
@@ -505,6 +521,16 @@ $release = null;
 check( 'senza rilasci pubblici non si propone nulla', array( null, null ) === $offered() );
 remove_filter( 'pre_http_request', $github );
 delete_site_transient( 'update_plugins' );
+
+$plugin_file = plugin_basename( CONCIERGE_CHAT_FILE );
+delete_site_option( Updates::OPTION );
+update_site_option( 'auto_update_plugins', array( 'altro/altro.php' ) );
+Updates::enable_auto_update();
+check( 'gli aggiornamenti automatici si attivano da soli, senza toccare gli altri plugin', array( 'altro/altro.php', $plugin_file ) === get_site_option( 'auto_update_plugins' ) );
+update_site_option( 'auto_update_plugins', array( 'altro/altro.php' ) );
+Updates::enable_auto_update();
+check( 'chi li spegne non se li ritrova accesi', array( 'altro/altro.php' ) === get_site_option( 'auto_update_plugins' ) );
+delete_site_option( 'auto_update_plugins' );
 
 $timeout = 0;
 $signed  = array();

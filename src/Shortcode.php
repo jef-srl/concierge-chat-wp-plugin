@@ -78,7 +78,8 @@ final class Shortcode {
 		$attributes = array(
 			'public-key' => $widget['public_key'],
 			'api-url'    => esc_url_raw( ApiClient::base_url() ),
-			'language'   => substr( determine_locale(), 0, 2 ),
+			// Nel pannello vale la lingua del sito, come per i visitatori, non quella di chi amministra.
+			'language'   => substr( is_admin() ? get_locale() : determine_locale(), 0, 2 ),
 			'heading'    => $look['heading'],
 			'welcome'    => $look['welcome'],
 			'style'      => '' === $look['color'] ? '' : '--concierge-chat-accent:' . $look['color'],

@@ -17,12 +17,29 @@ final class Updates {
 	/** Descrizione dell'ultimo rilascio. È un file: le API di GitHub hanno un limite orario per IP. */
 	public const INFO_URL = 'https://github.com/jef-srl/concierge-chat-wp-plugin/releases/latest/download/info.json';
 
+	/** Gli aggiornamenti automatici sono già stati attivati una volta. */
+	public const OPTION = 'concierge_chat_auto_update';
+
 	private const SLUG = 'concierge-chat';
 
 	/** Registra gli hook. */
 	public static function register(): void {
 		add_filter( 'update_plugins_github.com', array( self::class, 'check' ), 10, 3 );
 		add_filter( 'plugins_api', array( self::class, 'details' ), 10, 3 );
+		add_action( 'admin_init', array( self::class, 'enable_auto_update' ) );
+	}
+
+	/**
+	 * Attiva gli aggiornamenti automatici, come il link nella pagina Plugin. Una volta sola: chi li spegne
+	 * non se li ritrova accesi. Non all'attivazione, che non scatta sui siti dove il plugin c'è già.
+	 */
+	public static function enable_auto_update(): void {
+		if ( get_site_option( self::OPTION ) ) {
+			return;
+		}
+		update_site_option( self::OPTION, 1 );
+		$plugins = (array) get_site_option( 'auto_update_plugins', array() );
+		update_site_option( 'auto_update_plugins', array_values( array_unique( array_merge( $plugins, array( plugin_basename( CONCIERGE_CHAT_FILE ) ) ) ) ) );
 	}
 
 	/**

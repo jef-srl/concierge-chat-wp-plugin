@@ -10,6 +10,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 foreach ( array( 'knowledge', 'license', 'prompts', 'appearance', 'confirmed', 'evaluations', 'account', 'sync_progress' ) as $concierge_chat_name ) {
 	delete_option( 'concierge_chat_' . $concierge_chat_name );
 }
+delete_site_option( 'concierge_chat_auto_update' );
 foreach ( array( 'hash', 'synced_at', 'error' ) as $concierge_chat_name ) {
 	delete_post_meta_by_key( '_concierge_chat_' . $concierge_chat_name );
 }

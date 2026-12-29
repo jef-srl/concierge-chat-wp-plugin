@@ -4,7 +4,7 @@ Tags: chatbot, ai, chat, knowledge base
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.5.0
+Stable tag: 0.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,6 +29,10 @@ The plugin also asks GitHub whether a new version is available. It sends no site
 Terms of service and privacy policy: to be added before publication.
 
 == Changelog ==
+
+= 0.6.0 =
+* New Try it tab: ask the chat questions from the dashboard, as a visitor would, and reset the conversation with a button.
+* The plugin turns on its own automatic updates, once. You can turn them off in the Plugins page.
 
 = 0.5.0 =
 * The plugin connects to the production service by default. Define CONCIERGE_CHAT_API_URL in wp-config.php to use another address.

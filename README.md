@@ -66,6 +66,14 @@ Titolo, saluto e colore valgono anche per lo shortcode. Una pagina con lo shortc
 
 La conversazione continua cambiando pagina, finché il visitatore non preme **Nuova conversazione** o chiude la scheda. Se ne occupa il widget, che conserva codice e messaggi nel browser.
 
+## Prova della chat
+
+La scheda **Prova** mostra nel pannello la stessa chat dei visitatori: usa lo shortcode, quindi le impostazioni salvate e i contenuti già inviati. Le domande contano nel limite mensile del piano.
+
+**Azzera la conversazione** preme il pulsante **Nuova conversazione** del widget, l'unico nella sua intestazione quando la chat sta nella pagina: se il widget cambia, va controllato anche questo.
+
+Il servizio accetta le domande solo dal sito legato alla licenza. Se il pannello ha un dominio diverso dal sito, la chat di prova risponde che non è disponibile.
+
 ## Modello di IA
 
 La scheda **Risposte** permette di scegliere il modello che risponde ai visitatori. L'elenco arriva da `GET /v1/license` (`Account::models`), con il predefinito al primo posto: se il servizio ne offre uno solo la scelta non compare. Accanto ai modelli che possono elaborare i dati fuori dall'Unione europea c'è un avviso.
@@ -167,9 +175,9 @@ Per provare un rilascio usa una versione con il trattino, per esempio `0.3.0-bet
 
 ### Aggiornamenti dei siti
 
-WordPress legge `info.json` dell'ultimo rilascio e propone la nuova versione tra gli aggiornamenti normali, anche automatici. Se ne occupa `Updates`.
+WordPress controlla circa ogni 12 ore `info.json` dell'ultimo rilascio e installa da solo la nuova versione. Se ne occupa `Updates`, che attiva gli aggiornamenti automatici del plugin alla prima apertura della bacheca, una volta sola: chi li spegne dalla pagina **Plugin** li ritrova spenti.
 
-**Funziona solo quando il repository è pubblico**: finché è privato i siti non vedono i rilasci e lo zip si carica a mano da **Plugin → Aggiungi → Carica plugin**. Poi un rilascio arriva da solo sui siti con gli aggiornamenti automatici.
+Un rilascio arriva quindi su tutti i siti senza altre conferme. Dove gli aggiornamenti automatici sono vietati, per esempio con `DISALLOW_FILE_MODS` o `AUTOMATIC_UPDATER_DISABLED`, la nuova versione si installa a mano. **Il repository deve restare pubblico**: altrimenti i siti non vedono i rilasci.
 
 Lo store di WordPress.org non ammette aggiornamenti da altre fonti: prima di caricarci il plugin vanno tolti `src/Updates.php`, la sua riga in `Plugin.php`, i suoi test e `Update URI`.
 

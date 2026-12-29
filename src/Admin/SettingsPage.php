@@ -20,7 +20,7 @@ use ConciergeChat\SyncStatus;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Cinque schede: knowledge, risposte, aspetto, licenza, abbonamento. */
+/** Sei schede: knowledge, risposte, aspetto, prova, licenza, abbonamento. */
 final class SettingsPage {
 
 	private const SLUG   = 'concierge-chat';
@@ -89,6 +89,7 @@ final class SettingsPage {
 			'knowledge'  => __( 'Knowledge', 'concierge-chat' ),
 			'prompts'    => __( 'Answers', 'concierge-chat' ),
 			'appearance' => __( 'Appearance', 'concierge-chat' ),
+			'test'       => __( 'Try it', 'concierge-chat' ),
 			'license'    => __( 'License and shortcode', 'concierge-chat' ),
 			'account'    => __( 'Subscription', 'concierge-chat' ),
 		);
@@ -471,6 +472,20 @@ final class SettingsPage {
 		echo '</table>';
 		submit_button();
 		echo '</form>';
+	}
+
+	/** Scheda Prova: la stessa chat dei visitatori, dentro il pannello. */
+	private function test(): void {
+		$this->account->fresh();
+		echo '<p>' . esc_html__( 'Ask a question as a visitor would. The chat uses the saved settings and the content already sent. Questions count towards the monthly limit of your plan.', 'concierge-chat' ) . '</p>';
+		if ( null !== $this->account->widget() ) {
+			// Preme il pulsante del widget, che scarta anche una risposta in arrivo. Senza messaggi non c'è e non serve.
+			printf(
+				'<p><button type="button" class="button" onclick="document.querySelector( \'concierge-chat\' )?.shadowRoot?.querySelector( \'header button\' )?.click()">%s</button></p>',
+				esc_html__( 'Reset the conversation', 'concierge-chat' )
+			);
+		}
+		echo '<div style="max-width:640px">' . do_shortcode( '[' . Shortcode::TAG . ']' ) . '</div>';
 	}
 
 	/** Scheda Licenza e shortcode. */

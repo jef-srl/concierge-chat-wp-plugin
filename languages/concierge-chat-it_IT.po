@@ -45,329 +45,329 @@ msgstr "Knowledge"
 msgid "Answers"
 msgstr "Risposte"
 
-#: src/Admin/SettingsPage.php:92
+#: src/Admin/SettingsPage.php:93
 msgid "License and shortcode"
 msgstr "Licenza e shortcode"
 
-#: src/Admin/SettingsPage.php:93
+#: src/Admin/SettingsPage.php:94
 msgid "Subscription"
 msgstr "Abbonamento"
 
-#: src/Admin/SettingsPage.php:119
+#: src/Admin/SettingsPage.php:120
 msgid "Choose the content the chatbot can use to answer. The test and send buttons use the saved settings."
 msgstr "Scegli i contenuti che il chatbot può usare per rispondere. I pulsanti di test e invio usano le impostazioni salvate."
 
-#: src/Admin/SettingsPage.php:153
+#: src/Admin/SettingsPage.php:154
 msgid "Test and estimate"
 msgstr "Test e stima"
 
 #. translators: 1: rating, 2: items, tokens and size.
-#: src/Admin/SettingsPage.php:156
+#: src/Admin/SettingsPage.php:157
 #, php-format
 msgid "Quality: %1$s. Estimate: %2$s."
 msgstr "Qualità: %1$s. Stima: %2$s."
 
 #. translators: 1: title, 2: tokens.
-#: src/Admin/SettingsPage.php:159
+#: src/Admin/SettingsPage.php:160
 #, php-format
 msgid "%1$s: %2$s tokens"
 msgstr "%1$s: %2$s token"
 
-#: src/Admin/SettingsPage.php:170
+#: src/Admin/SettingsPage.php:171
 msgid "Sending"
 msgstr "Invio"
 
 #. translators: 1: sent, 2: total, 3: never sent, 4: changed since sending, 5: with errors.
-#: src/Admin/SettingsPage.php:172
+#: src/Admin/SettingsPage.php:173
 #, php-format
 msgid "Sent %1$d of %2$d. Never sent: %3$d. Changed since sending: %4$d. With errors: %5$d."
 msgstr "Inviati %1$d di %2$d. Mai inviati: %3$d. Modificati dopo l'invio: %4$d. Con errori: %5$d."
 
-#: src/Admin/SettingsPage.php:177
+#: src/Admin/SettingsPage.php:178
 msgid "Repeat the test"
 msgstr "Ripeti il test"
 
-#: src/Admin/SettingsPage.php:178
-#: src/Admin/SettingsPage.php:238
+#: src/Admin/SettingsPage.php:179
+#: src/Admin/SettingsPage.php:239
 msgid "Send new and changed"
 msgstr "Invia nuovi e modificati"
 
-#: src/Admin/SettingsPage.php:178
+#: src/Admin/SettingsPage.php:179
 msgid "Confirm and send"
 msgstr "Conferma e invia"
 
-#: src/Admin/SettingsPage.php:180
+#: src/Admin/SettingsPage.php:181
 msgid "Resend all"
 msgstr "Reinvia tutti"
 
-#: src/Admin/SettingsPage.php:196
+#: src/Admin/SettingsPage.php:197
 msgid "Type"
 msgstr "Tipo"
 
-#: src/Admin/SettingsPage.php:197
+#: src/Admin/SettingsPage.php:198
 msgid "Quality"
 msgstr "Qualità"
 
-#: src/Admin/SettingsPage.php:198
+#: src/Admin/SettingsPage.php:199
 msgid "Items"
 msgstr "Contenuti"
 
-#: src/Admin/SettingsPage.php:199
+#: src/Admin/SettingsPage.php:200
 msgid "Sent"
 msgstr "Inviati"
 
-#: src/Admin/SettingsPage.php:200
+#: src/Admin/SettingsPage.php:201
 msgid "To send"
 msgstr "Da inviare"
 
-#: src/Admin/SettingsPage.php:201
+#: src/Admin/SettingsPage.php:202
 msgid "Estimated tokens"
 msgstr "Token stimati"
 
-#: src/Admin/SettingsPage.php:202
+#: src/Admin/SettingsPage.php:203
 msgid "Estimated size"
 msgstr "Peso stimato"
 
-#: src/Admin/SettingsPage.php:205
+#: src/Admin/SettingsPage.php:206
 msgid "Summary"
 msgstr "Riepilogo"
 
-#: src/Admin/SettingsPage.php:206
+#: src/Admin/SettingsPage.php:207
 msgid "Content of a type is sent only after you confirm it. From then on, new and updated content is sent automatically. The size is an estimate based on up to three examples per type."
 msgstr "I contenuti di un tipo si inviano solo dopo la conferma. Da quel momento pubblicazioni e modifiche partono da sole. Il peso è una stima basata su un massimo di tre esempi per tipo."
 
-#: src/Admin/SettingsPage.php:227
+#: src/Admin/SettingsPage.php:228
 msgid "Total"
 msgstr "Totale"
 
 #. translators: %s: list of content types.
-#: src/Admin/SettingsPage.php:233
+#: src/Admin/SettingsPage.php:234
 #, php-format
 msgid "To confirm: %s"
 msgstr "Da confermare: %s"
 
-#: src/Admin/SettingsPage.php:237
+#: src/Admin/SettingsPage.php:238
 msgid "Repeat all tests"
 msgstr "Ripeti tutti i test"
 
-#: src/Admin/SettingsPage.php:238
+#: src/Admin/SettingsPage.php:239
 msgid "Confirm and send everything"
 msgstr "Conferma e invia tutto"
 
-#: src/Admin/SettingsPage.php:240
+#: src/Admin/SettingsPage.php:241
 msgid "Resend everything"
 msgstr "Reinvia tutto"
 
-#: src/Admin/SettingsPage.php:252
+#: src/Admin/SettingsPage.php:253
 msgid "Good"
 msgstr "Buona"
 
-#: src/Admin/SettingsPage.php:253
+#: src/Admin/SettingsPage.php:254
 msgid "Needs improvement"
 msgstr "Da migliorare"
 
-#: src/Admin/SettingsPage.php:254
+#: src/Admin/SettingsPage.php:255
 msgid "Poor"
 msgstr "Insufficiente"
 
-#: src/Admin/SettingsPage.php:255
+#: src/Admin/SettingsPage.php:256
 msgid "Test in progress: reload the page in a few seconds."
 msgstr "Test in corso: ricarica la pagina tra qualche secondo."
 
-#: src/Admin/SettingsPage.php:256
+#: src/Admin/SettingsPage.php:257
 msgid "No content to send."
 msgstr "Nessun contenuto da inviare."
 
-#: src/Admin/SettingsPage.php:273
+#: src/Admin/SettingsPage.php:274
 msgid "In progress, reload the page to update"
 msgstr "In corso, ricarica la pagina per aggiornare"
 
-#: src/Admin/SettingsPage.php:274
+#: src/Admin/SettingsPage.php:275
 msgid "Completed"
 msgstr "Completato"
 
-#: src/Admin/SettingsPage.php:275
+#: src/Admin/SettingsPage.php:276
 msgid "Stopped"
 msgstr "Interrotto"
 
 #. translators: 1: status, 2: sent, 3: unchanged, 4: removed, 5: errors, 6: last error.
-#: src/Admin/SettingsPage.php:278
+#: src/Admin/SettingsPage.php:279
 #, php-format
 msgid "Last bulk send. %1$s: %2$d sent, %3$d unchanged, %4$d removed, %5$d errors. %6$s"
 msgstr "Ultimo invio massivo. %1$s: %2$d inviati, %3$d invariati, %4$d tolti, %5$d errori. %6$s"
 
-#: src/Admin/SettingsPage.php:290
+#: src/Admin/SettingsPage.php:291
 msgid "Resend content that has not changed too? On large sites this can take a while."
 msgstr "Reinviare anche i contenuti che non sono cambiati? Su siti grandi può richiedere tempo."
 
-#: src/Admin/SettingsPage.php:328
+#: src/Admin/SettingsPage.php:329
 msgid "Prompt, statuses, taxonomies and custom fields"
 msgstr "Prompt, stati, tassonomie e custom field"
 
-#: src/Admin/SettingsPage.php:331
+#: src/Admin/SettingsPage.php:332
 msgid "Pages are always part of the knowledge."
 msgstr "Le pagine fanno sempre parte della knowledge."
 
-#: src/Admin/SettingsPage.php:335
+#: src/Admin/SettingsPage.php:336
 msgid "Prompt: what this content type represents"
 msgstr "Prompt: cosa rappresenta questo tipo di contenuto"
 
-#: src/Admin/SettingsPage.php:339
+#: src/Admin/SettingsPage.php:340
 msgid "Statuses"
 msgstr "Stati"
 
-#: src/Admin/SettingsPage.php:340
+#: src/Admin/SettingsPage.php:341
 msgid "Warning: the chatbot can also reveal to visitors the unpublished content you include."
 msgstr "Attenzione: il chatbot può rivelare ai visitatori anche i contenuti non pubblicati che includi."
 
-#: src/Admin/SettingsPage.php:343
+#: src/Admin/SettingsPage.php:344
 msgid "Taxonomies"
 msgstr "Tassonomie"
 
-#: src/Admin/SettingsPage.php:346
+#: src/Admin/SettingsPage.php:347
 msgid "Custom fields by exact name"
 msgstr "Custom field per nome esatto"
 
-#: src/Admin/SettingsPage.php:347
+#: src/Admin/SettingsPage.php:348
 msgid "Warning: the chatbot can reveal to visitors the value of every field you choose, by name or by prefix. Do not include internal notes or confidential data."
 msgstr "Attenzione: il chatbot può rivelare ai visitatori il valore di ogni campo che scegli, per nome o per prefisso. Non includere note interne o dati riservati."
 
 #. translators: %d: number of items read.
-#: src/Admin/SettingsPage.php:349
+#: src/Admin/SettingsPage.php:350
 #, php-format
 msgid "The list contains the fields defined with ACF and those filled in on the %d most recent items. If one is missing, type it below."
 msgstr "L'elenco contiene i campi definiti con ACF e quelli compilati nei %d contenuti più recenti. Se ne manca uno, scrivilo qui sotto."
 
 #. translators: %d: number of fields.
-#: src/Admin/SettingsPage.php:353
+#: src/Admin/SettingsPage.php:354
 #, php-format
 msgid "Hidden fields (%d)"
 msgstr "Campi nascosti (%d)"
 
-#: src/Admin/SettingsPage.php:354
+#: src/Admin/SettingsPage.php:355
 msgid "The name starts with \"_\": usually technical or private data"
 msgstr "Il nome inizia con \"_\": di solito sono dati tecnici o riservati"
 
-#: src/Admin/SettingsPage.php:357
+#: src/Admin/SettingsPage.php:358
 msgid "Other names, one per line"
 msgstr "Altri nomi, uno per riga"
 
-#: src/Admin/SettingsPage.php:359
+#: src/Admin/SettingsPage.php:360
 msgid "Custom fields by prefix"
 msgstr "Custom field per prefisso"
 
-#: src/Admin/SettingsPage.php:360
+#: src/Admin/SettingsPage.php:361
 msgid "Other prefixes, one per line"
 msgstr "Altri prefissi, uno per riga"
 
-#: src/Admin/SettingsPage.php:389
+#: src/Admin/SettingsPage.php:390
 msgid "What the site is about"
 msgstr "Di cosa parla il sito"
 
-#: src/Admin/SettingsPage.php:389
+#: src/Admin/SettingsPage.php:390
 msgid "Explain who you are, what you offer and who the site is for."
 msgstr "Spiega chi siete, cosa offrite e a chi si rivolge il sito."
 
-#: src/Admin/SettingsPage.php:390
+#: src/Admin/SettingsPage.php:391
 msgid "How it should answer"
 msgstr "Come deve rispondere"
 
-#: src/Admin/SettingsPage.php:390
+#: src/Admin/SettingsPage.php:391
 msgid "Describe tone, length and what to do when the answer is not in the content."
 msgstr "Indica tono, lunghezza e cosa fare quando la risposta non è nei contenuti."
 
-#: src/Admin/SettingsPage.php:480
+#: src/Admin/SettingsPage.php:495
 msgid "The license key is defined in wp-config.php and overrides the one saved here."
 msgstr "Il codice di licenza è definito in wp-config.php e prevale su quello salvato qui."
 
-#: src/Admin/SettingsPage.php:484
+#: src/Admin/SettingsPage.php:499
 msgid "License key"
 msgstr "Codice di licenza"
 
-#: src/Admin/SettingsPage.php:487
+#: src/Admin/SettingsPage.php:502
 msgid "Leave empty to keep the saved key."
 msgstr "Lascia vuoto per conservare il codice salvato."
 
-#: src/Admin/SettingsPage.php:488
+#: src/Admin/SettingsPage.php:503
 msgid "Remove the saved key"
 msgstr "Rimuovi il codice salvato"
 
-#: src/Admin/SettingsPage.php:490
+#: src/Admin/SettingsPage.php:505
 msgid "Shortcode"
 msgstr "Shortcode"
 
-#: src/Admin/SettingsPage.php:491
+#: src/Admin/SettingsPage.php:506
 msgid "Add it to your pages, or to the theme with do_shortcode(), where you want the chat to appear."
 msgstr "Inseriscilo nelle pagine, o nel tema con do_shortcode(), dove vuoi far comparire la chat."
 
-#: src/Admin/SettingsPage.php:505
+#: src/Admin/SettingsPage.php:520
 msgid "Active"
 msgstr "Attiva"
 
-#: src/Admin/SettingsPage.php:506
+#: src/Admin/SettingsPage.php:521
 msgid "Expired"
 msgstr "Scaduta"
 
-#: src/Admin/SettingsPage.php:507
+#: src/Admin/SettingsPage.php:522
 msgid "Suspended"
 msgstr "Sospesa"
 
-#: src/Admin/SettingsPage.php:514
+#: src/Admin/SettingsPage.php:529
 msgid "License"
 msgstr "Licenza"
 
-#: src/Admin/SettingsPage.php:515
+#: src/Admin/SettingsPage.php:530
 msgid "Plan"
 msgstr "Piano"
 
-#: src/Admin/SettingsPage.php:516
+#: src/Admin/SettingsPage.php:531
 msgid "Expires"
 msgstr "Scadenza"
 
-#: src/Admin/SettingsPage.php:517
+#: src/Admin/SettingsPage.php:532
 msgid "Knowledge size"
 msgstr "Peso della knowledge"
 
-#: src/Admin/SettingsPage.php:518
+#: src/Admin/SettingsPage.php:533
 msgid "Items in the knowledge"
 msgstr "Contenuti nella knowledge"
 
-#: src/Admin/SettingsPage.php:519
+#: src/Admin/SettingsPage.php:534
 msgid "Analyses this month"
 msgstr "Analisi nel mese"
 
-#: src/Admin/SettingsPage.php:520
+#: src/Admin/SettingsPage.php:535
 msgid "Initial bonus"
 msgstr "Bonus iniziale"
 
 #. translators: %s: number of analyses.
-#: src/Admin/SettingsPage.php:522
+#: src/Admin/SettingsPage.php:537
 #, php-format
 msgid "%s analysis available"
 msgid_plural "%s analyses available"
 msgstr[0] "%s analisi disponibile"
 msgstr[1] "%s analisi disponibili"
 
-#: src/Admin/SettingsPage.php:525
+#: src/Admin/SettingsPage.php:540
 msgid "Questions this month"
 msgstr "Interrogazioni nel mese"
 
-#: src/Admin/SettingsPage.php:533
+#: src/Admin/SettingsPage.php:548
 msgid "Refresh"
 msgstr "Aggiorna"
 
-#: src/Admin/SettingsPage.php:587
+#: src/Admin/SettingsPage.php:602
 msgid "None found."
 msgstr "Nessuno trovato."
 
 #. translators: 1: items, 2: tokens, 3: size.
-#: src/Admin/SettingsPage.php:626
+#: src/Admin/SettingsPage.php:641
 #, php-format
 msgid "%1$s items, %2$s tokens, %3$s"
 msgstr "%1$s contenuti, %2$s token, %3$s"
 
 #. translators: 1: amount used, 2: plan limit.
-#: src/Admin/SettingsPage.php:655
+#: src/Admin/SettingsPage.php:670
 #, php-format
 msgid "%1$s of %2$s"
 msgstr "%1$s di %2$s"
@@ -466,73 +466,85 @@ msgstr "Concierge Chat: licenza non attiva. Questo avviso è visibile solo agli 
 msgid "Appearance"
 msgstr "Aspetto"
 
-#: src/Admin/SettingsPage.php:439
+#: src/Admin/SettingsPage.php:440
 msgid "Where to show the chat"
 msgstr "Dove mostrare la chat"
 
 #. translators: %s: shortcode.
-#: src/Admin/SettingsPage.php:443
+#: src/Admin/SettingsPage.php:444
 #, php-format
 msgid "Only where you add the shortcode %s"
 msgstr "Solo dove inserisci lo shortcode %s"
 
-#: src/Admin/SettingsPage.php:444
+#: src/Admin/SettingsPage.php:445
 msgid "Floating button on every page of the site"
 msgstr "Pulsante flottante su tutte le pagine del sito"
 
-#: src/Admin/SettingsPage.php:447
+#: src/Admin/SettingsPage.php:448
 msgid "Pages with the shortcode show only that chat, without the floating button."
 msgstr "Le pagine con lo shortcode mostrano solo quella chat, senza il pulsante flottante."
 
-#: src/Admin/SettingsPage.php:449
+#: src/Admin/SettingsPage.php:450
 msgid "Button position"
 msgstr "Posizione del pulsante"
 
-#: src/Admin/SettingsPage.php:449
+#: src/Admin/SettingsPage.php:450
 msgid "Bottom right"
 msgstr "In basso a destra"
 
-#: src/Admin/SettingsPage.php:449
+#: src/Admin/SettingsPage.php:450
 msgid "Bottom left"
 msgstr "In basso a sinistra"
 
-#: src/Admin/SettingsPage.php:452
+#: src/Admin/SettingsPage.php:453
 msgid "Title"
 msgstr "Titolo"
 
-#: src/Admin/SettingsPage.php:455
-#: src/Admin/SettingsPage.php:462
+#: src/Admin/SettingsPage.php:456
+#: src/Admin/SettingsPage.php:463
 msgid "Leave empty to use the default text, in the language of the page."
 msgstr "Lascia vuoto per usare il testo predefinito, nella lingua della pagina."
 
-#: src/Admin/SettingsPage.php:459
+#: src/Admin/SettingsPage.php:460
 msgid "Welcome message"
 msgstr "Messaggio di benvenuto"
 
-#: src/Admin/SettingsPage.php:466
+#: src/Admin/SettingsPage.php:467
 msgid "Main color"
 msgstr "Colore principale"
 
-#: src/Admin/SettingsPage.php:469
+#: src/Admin/SettingsPage.php:470
 msgid "Choose a dark color: the text on it is white."
 msgstr "Scegli un colore scuro: il testo che ci sta sopra è bianco."
 
 #. translators: %s: AI model name.
-#: src/Admin/SettingsPage.php:407
+#: src/Admin/SettingsPage.php:408
 #, php-format
 msgid "%s (data may be processed outside the European Union)"
 msgstr "%s (i dati possono essere elaborati fuori dall'Unione europea)"
 
 #. translators: %s: AI model name.
-#: src/Admin/SettingsPage.php:410
+#: src/Admin/SettingsPage.php:411
 #, php-format
 msgid "Default: %s"
 msgstr "Predefinito: %s"
 
-#: src/Admin/SettingsPage.php:418
+#: src/Admin/SettingsPage.php:419
 msgid "AI model"
 msgstr "Modello di IA"
 
-#: src/Admin/SettingsPage.php:422
+#: src/Admin/SettingsPage.php:423
 msgid "It writes the answers. You can change it at any time: the content does not need to be sent again."
 msgstr "Scrive le risposte. Puoi cambiarlo quando vuoi: non serve inviare di nuovo i contenuti."
+
+#: src/Admin/SettingsPage.php:92
+msgid "Try it"
+msgstr "Prova"
+
+#: src/Admin/SettingsPage.php:480
+msgid "Ask a question as a visitor would. The chat uses the saved settings and the content already sent. Questions count towards the monthly limit of your plan."
+msgstr "Fai una domanda come farebbe un visitatore. La chat usa le impostazioni salvate e i contenuti già inviati. Le domande contano nel limite mensile del piano."
+
+#: src/Admin/SettingsPage.php:485
+msgid "Reset the conversation"
+msgstr "Azzera la conversazione"

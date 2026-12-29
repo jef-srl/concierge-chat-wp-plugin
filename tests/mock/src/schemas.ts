@@ -58,6 +58,8 @@ export const configSchema = z.object({
   prompts: z.object({ site: z.string(), answers: z.string() }),
   /** Tipi di contenuto nella knowledge, con il prompt che spiega cosa rappresentano. */
   content_types: z.array(z.object({ name: z.string(), label: z.string(), prompt: z.string() })),
+  /** Modello che risponde. Se manca o non è disponibile, vale il primo di `models` nella licenza. */
+  model: z.string().max(100).optional(),
 });
 
 /** Corpo di PUT /v1/taxonomies: definizioni delle tassonomie usate nei documenti. */

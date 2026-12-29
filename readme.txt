@@ -21,7 +21,8 @@ A license from Aidapt is required.
 This plugin connects to the Aidapt service, which stores the selected content and generates the chat answers.
 
 * After you enter a license key, the plugin sends the site address, the license key, the prompts and the content you selected (title, address, dates, rendered HTML, taxonomies and custom fields).
-* On pages that show the chat (with the shortcode, or all pages if you enable the floating button), the visitor's browser loads a script from Aidapt and sends it the questions typed in the chat.
+* On pages that show the chat (with the shortcode, or all pages if you enable the floating button), the visitor's browser loads a script from Aidapt and sends it the questions typed in the chat. The conversation is kept in the browser's session storage, so it continues on other pages, until the visitor starts a new one or closes the tab.
+* The answers are written by the AI model chosen in the Answers tab. The panel tells you when a model may process data outside the European Union.
 
 The plugin also asks GitHub whether a new version is available. It sends no site content.
 

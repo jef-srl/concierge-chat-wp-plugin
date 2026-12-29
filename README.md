@@ -64,6 +64,14 @@ La scheda **Aspetto** decide dove si vede la chat e con quali testi. Le scelte s
 
 Titolo, saluto e colore valgono anche per lo shortcode. Una pagina con lo shortcode non mostra anche il pulsante. La modalità flottante richiede il widget 0.2.0 o successivo.
 
+La conversazione continua cambiando pagina, finché il visitatore non preme **Nuova conversazione** o chiude la scheda. Se ne occupa il widget, che conserva codice e messaggi nel browser.
+
+## Modello di IA
+
+La scheda **Risposte** permette di scegliere il modello che risponde ai visitatori. L'elenco arriva da `GET /v1/license` (`Account::models`), con il predefinito al primo posto: se il servizio ne offre uno solo la scelta non compare. Accanto ai modelli che possono elaborare i dati fuori dall'Unione europea c'è un avviso.
+
+La scelta sta nell'opzione `concierge_chat_prompts` e parte con `PUT /v1/config`, nel campo `model`. Vale solo per le risposte: non serve inviare di nuovo i contenuti. Se il modello salvato non c'è più, il servizio usa il predefinito e il pannello mostra quello.
+
 ## Valutazione e conferma
 
 Quando si salva la knowledge, `Evaluator` manda ad Aidapt fino a tre esempi per tipo: uno corto, uno medio e uno lungo. Il pannello mostra il giudizio di qualità, i token e il peso stimati per ogni tipo e in totale. Nessun contenuto entra nella knowledge finché il suo tipo non è confermato.

@@ -288,6 +288,39 @@ $shown = array( $usage['documents']['used'], $usage['documents']['limit'], $usag
 $rows  = vsprintf( '%s of %s|%s of %s|%s analyses available', array_map( 'number_format_i18n', $shown ) );
 check( 'il pannello distingue documenti, analisi e bonus', array() === array_filter( explode( '|', $rows ), static fn( string $row ): bool => ! str_contains( $panel, "<td>$row</td>" ) ) );
 
+/* Modello che risponde. L'elenco è scritto qui: così la prova vale anche sul backend, che ne ha altri. */
+$answers_tab = static function ( array $models ): string {
+	$state                   = ( new Account( new ApiClient() ) )->stored();
+	$state['data']['models'] = $models;
+	update_option( Account::OPTION, $state );
+	wp_set_current_user( (int) get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0] );
+	$_GET['tab'] = 'prompts';
+	ob_start();
+	( new SettingsPage( new Account( new ApiClient() ), new FieldSampler() ) )->page();
+	unset( $_GET['tab'] );
+	wp_set_current_user( 0 );
+	return (string) ob_get_clean();
+};
+$picked = static fn( string $panel ): ?string => preg_match( '/\[model\]" value="([^"]*)" +checked/', $panel, $found ) ? $found[1] : null;
+$offer  = array( array( 'id' => 'uno', 'name' => 'Modello uno', 'eu_only' => true ), array( 'id' => 'due', 'name' => 'Modello due', 'eu_only' => false ) );
+check( 'il servizio elenca i modelli', array( 'id', 'name', 'eu_only' ) === array_keys( api( '/v1/license' )[1]['models'][0] ) );
+$panel = $answers_tab( $offer );
+check( 'il pannello parte dal modello predefinito', '' === $picked( $panel ) && str_contains( $panel, 'Default: Modello uno<' ) );
+check( 'il pannello avvisa se i dati possono uscire dall\'Unione europea', str_contains( $panel, 'Modello due (data may be processed outside the European Union)' ) );
+$prompts = Settings::prompts();
+check( 'senza scelta il servizio non riceve un modello', ! isset( api( '/v1/config' )[1]['model'] ) );
+update_option( Settings::PROMPTS, Settings::sanitize_prompts( array( 'model' => 'due' ) + $prompts ) );
+run_queue();
+$sent = api( '/v1/config' )[1];
+check( 'il modello scelto arriva al servizio, separato dai prompt', 'due' === $sent['model'] && array( 'site' => $prompts['site'], 'answers' => $prompts['answers'] ) === $sent['prompts'] );
+check( 'il pannello mostra il modello scelto', 'due' === $picked( $answers_tab( $offer ) ) );
+check( 'un modello non più disponibile torna al predefinito', '' === $picked( $answers_tab( array( $offer[0], array( 'id' => 'tre' ) + $offer[1] ) ) ) );
+$panel = $answers_tab( array( $offer[0] ) );
+check( 'senza alternative il pannello non chiede nulla e conserva la scelta', null === $picked( $panel ) && str_contains( $panel, 'type="hidden" name="concierge_chat_prompts[model]" value="due"' ) );
+update_option( Settings::PROMPTS, $prompts );
+( new Account( new ApiClient() ) )->refresh();
+run_queue();
+
 wp_update_post( array( 'ID' => $old, 'post_password' => 'x' ) );
 run_queue();
 check( 'un post protetto da password esce dalla knowledge', 404 === api( "/v1/documents/$old" )[0] );

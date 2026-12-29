@@ -12,8 +12,8 @@ defined( 'ABSPATH' ) || exit;
 /** Tutte le chiamate partono dal server: la licenza non arriva mai al browser. */
 final class ApiClient {
 
-	/** Indirizzo di produzione. Segnaposto: .invalid non esiste mai, da sostituire prima del rilascio. */
-	private const DEFAULT_URL = 'https://api.example.invalid/api';
+	/** Indirizzo di produzione. */
+	private const DEFAULT_URL = 'https://d1glhiyis55o68.cloudfront.net';
 
 	/** Indirizzo base delle API, senza barra finale. CONCIERGE_CHAT_API_URL in wp-config.php lo sostituisce. */
 	public static function base_url(): string {
@@ -137,11 +137,13 @@ final class ApiClient {
 			// Il servizio può impiegare fino a 25 secondi, quando il suo database riparte da una pausa.
 			'timeout' => 30,
 			'headers' => array(
-				'Authorization'    => 'Bearer ' . $key,
-				'Accept'           => 'application/json',
+				// Con CloudFront davanti alle API la firma sostituisce Authorization: il codice va qui.
+				'X-Concierge-License' => $key,
+				'Authorization'       => 'Bearer ' . $key,
+				'Accept'              => 'application/json',
 				// Non home_url(): con un dominio per lingua cambierebbe con la lingua corrente.
-				'X-Concierge-Site' => (string) get_option( 'home' ),
-				'User-Agent'       => 'ConciergeChat/' . CONCIERGE_CHAT_VERSION . '; WordPress/' . get_bloginfo( 'version' ),
+				'X-Concierge-Site'    => (string) get_option( 'home' ),
+				'User-Agent'          => 'ConciergeChat/' . CONCIERGE_CHAT_VERSION . '; WordPress/' . get_bloginfo( 'version' ),
 			),
 		);
 		if ( null !== $body ) {
@@ -150,7 +152,9 @@ final class ApiClient {
 				return new \WP_Error( 'concierge_chat_encoding', 'Content cannot be encoded as JSON.', array( 'status' => 422 ) );
 			}
 			$args['headers']['Content-Type'] = 'application/json';
-			$args['body']                    = $json;
+			// CloudFront firma il corpo con questa impronta: senza, la richiesta viene rifiutata.
+			$args['headers']['x-amz-content-sha256'] = hash( 'sha256', $json );
+			$args['body']                            = $json;
 		}
 
 		$response = wp_remote_request( $base . $path, $args );

@@ -13,7 +13,7 @@ import type { Store } from "./store.ts";
 export function chatApi(store: Store) {
   const api = new Hono();
   // L'origine si confronta con il sito della licenza dentro la richiesta.
-  api.use(cors({ origin: "*", allowMethods: ["POST"], allowHeaders: ["Content-Type"] }));
+  api.use(cors({ origin: "*", allowMethods: ["POST"], allowHeaders: ["Content-Type", "x-amz-content-sha256"] }));
 
   api.post("/messages", async (c) => {
     const parsed = messageSchema.safeParse(await body(c));

@@ -10,8 +10,7 @@ namespace ConciergeChat;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * WordPress lo interroga grazie a Update URI, in concierge-chat.php. Finché i rilasci non sono pubblici
- * GitHub risponde 404 e non viene proposto nulla.
+ * WordPress lo interroga grazie a Update URI, in concierge-chat.php.
  */
 final class Updates {
 

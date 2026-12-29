@@ -74,7 +74,8 @@ export function pluginApi(store: Store) {
   const api = new Hono<Env>();
 
   api.use(async (c, next) => {
-    const key = c.req.header("Authorization")?.match(/^Bearer (.+)$/)?.[1];
+    // Come il backend: X-Concierge-License ha la precedenza, Bearer resta per le chiamate dirette.
+    const key = c.req.header("X-Concierge-License") || c.req.header("Authorization")?.match(/^Bearer (.+)$/)?.[1];
     if (!key) return fail(c, 401, "license_missing", "License key is missing.");
     const license = store.byKey(key);
     if (!license) return fail(c, 401, "license_invalid", "License key does not exist.");

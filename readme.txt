@@ -4,7 +4,7 @@ Tags: chatbot, ai, chat, knowledge base
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.4.0
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,6 +29,10 @@ The plugin also asks GitHub whether a new version is available. It sends no site
 Terms of service and privacy policy: to be added before publication.
 
 == Changelog ==
+
+= 0.5.0 =
+* The plugin connects to the production service by default. Define CONCIERGE_CHAT_API_URL in wp-config.php to use another address.
+* Requests carry the headers that the production service requires.
 
 = 0.4.0 =
 * Choose the AI model that writes the answers, in the Answers tab, when the service offers more than one. The panel tells you when a model may process data outside the European Union.

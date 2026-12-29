@@ -37,7 +37,7 @@ function call(method: string, path: string, body?: unknown, key = "ACTIVE", site
   return app.request(path, {
     method,
     headers: {
-      Authorization: `Bearer CONCIERGE-DEMO-${key}`,
+      "X-Concierge-License": `CONCIERGE-DEMO-${key}`,
       "X-Concierge-Site": site,
       "Content-Type": "application/json",
     },

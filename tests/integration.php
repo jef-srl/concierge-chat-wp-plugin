@@ -507,8 +507,12 @@ remove_filter( 'pre_http_request', $github );
 delete_site_transient( 'update_plugins' );
 
 $timeout = 0;
-$down    = static function ( $response, array $args ) use ( &$timeout ): WP_Error {
+$signed  = array();
+$down    = static function ( $response, array $args ) use ( &$timeout, &$signed ): WP_Error {
 	$timeout = $args['timeout'];
+	if ( ! empty( $args['body'] ) ) {
+		$signed[] = hash( 'sha256', $args['body'] ) === ( $args['headers']['x-amz-content-sha256'] ?? '' ) && 'CONCIERGE-DEMO-ACTIVE' === ( $args['headers']['X-Concierge-License'] ?? '' );
+	}
 	return new WP_Error( 'http_request_failed', 'giù' );
 };
 add_filter( 'pre_http_request', $down, 10, 2 );
@@ -519,6 +523,7 @@ run_queue();
 $pending = Evaluator::results()['corso']['state'];
 ( new Account( new ApiClient() ) )->refresh();
 remove_filter( 'pre_http_request', $down );
+check( 'le richieste portano la licenza e l\'impronta del corpo che servono a CloudFront', array() !== $signed && ! in_array( false, $signed, true ) );
 check( 'il plugin aspetta più dei 25 secondi concessi al servizio', $timeout > 25 );
 check( 'un errore di rete programma un nuovo tentativo', false !== wp_next_scheduled( SyncQueue::POST, array( $course, 2 ) ) );
 check( 'anche la valutazione riprova', 'pending' === $pending && false !== wp_next_scheduled( SyncQueue::EVALUATE, array( 2 ) ) );

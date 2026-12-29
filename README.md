@@ -49,7 +49,7 @@ Usa le porte 8888, 8787 e 8788, aperte solo sul proprio computer. Se il widget �
 | `CONCIERGE_CHAT_API_URL` | Sostituisce l'indirizzo delle API scritto nel codice |
 | `CONCIERGE_CHAT_LICENSE_KEY` | Sostituisce il codice di licenza salvato nel pannello |
 
-L'indirizzo predefinito è `ApiClient::DEFAULT_URL`. Ora è un segnaposto e va cambiato quando Aidapt comunica quello di produzione.
+L'indirizzo predefinito è `ApiClient::DEFAULT_URL`, cioè la produzione.
 
 ## Aspetto della chat
 

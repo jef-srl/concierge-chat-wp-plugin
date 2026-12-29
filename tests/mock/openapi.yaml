@@ -436,8 +436,9 @@ paths:
 components:
   securitySchemes:
     license:
-      type: http
-      scheme: bearer
+      type: apiKey
+      in: header
+      name: X-Concierge-License
       description: Codice di licenza. Non deve mai arrivare al browser.
   parameters:
     Site:

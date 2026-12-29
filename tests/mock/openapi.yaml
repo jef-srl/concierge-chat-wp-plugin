@@ -546,7 +546,7 @@ components:
                         message: { type: string, description: "Descrizione tecnica in inglese, da non mostrare." }
     License:
       type: object
-      required: [status, plan, expires_at, site, features, models, usage]
+      required: [status, plan, expires_at, site, features, usage]
       properties:
         status: { type: string, enum: [active, expired, suspended] }
         plan:
@@ -561,10 +561,6 @@ components:
           type: array
           description: Tutte le funzioni, anche quelle non attive, così il pannello può proporle.
           items: { $ref: '#/components/schemas/Feature' }
-        models:
-          type: array
-          description: Modelli tra cui il sito può scegliere chi risponde. Il primo è quello predefinito.
-          items: { $ref: '#/components/schemas/Model' }
         usage:
           type: object
           required: [period_start, period_end, documents, analyses, chat_queries]
@@ -595,13 +591,6 @@ components:
         name: { type: string, description: 'Nome tecnico in inglese: il plugin traduce id.', examples: [Chat history] }
         premium: { type: boolean, description: Compresa solo nei piani superiori. }
         enabled: { type: boolean, description: "Se è false, le sue chiamate rispondono 403 feature_not_enabled." }
-    Model:
-      type: object
-      required: [id, name, eu_only]
-      properties:
-        id: { type: string, description: Da indicare in model di PUT /v1/config. }
-        name: { type: string }
-        eu_only: { type: boolean, description: "Se è false, domande e contenuti possono essere elaborati fuori dall'Unione europea." }
     Index:
       type: object
       required: [status, indexed_at, error]
@@ -714,12 +703,6 @@ components:
               name: { type: string }
               label: { type: string }
               prompt: { type: string, description: Cosa rappresenta questo tipo di contenuto. }
-        model:
-          type: string
-          maxLength: 100
-          description: |
-            Modello che risponde ai visitatori, tra gli id di models in GET /v1/license. Se manca, o se
-            non è più disponibile, risponde quello predefinito.
     DocumentResult:
       type: object
       required: [id, status]

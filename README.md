@@ -76,9 +76,7 @@ Il servizio accetta le domande solo dal sito legato alla licenza. Se il pannello
 
 ## Modello di IA
 
-La scheda **Risposte** permette di scegliere il modello che risponde ai visitatori. L'elenco arriva da `GET /v1/license` (`Account::models`), con il predefinito al primo posto: se il servizio ne offre uno solo la scelta non compare. Accanto ai modelli che possono elaborare i dati fuori dall'Unione europea c'è un avviso.
-
-La scelta sta nell'opzione `concierge_chat_prompts` e parte con `PUT /v1/config`, nel campo `model`. Vale solo per le risposte: non serve inviare di nuovo i contenuti. Se il modello salvato non c'è più, il servizio usa il predefinito e il pannello mostra quello.
+Il modello che risponde ai visitatori lo assegna Aidapt a ogni licenza, dal servizio: il plugin non lo mostra e non lo sceglie.
 
 ## Valutazione e conferma
 

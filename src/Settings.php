@@ -79,12 +79,13 @@ final class Settings {
 	}
 
 	/**
-	 * Scheda Risposte: prompt e modello. Senza modello risponde quello predefinito del servizio.
+	 * Scheda Risposte.
 	 *
-	 * @return array{site: string, answers: string, model: string}
+	 * @return array{site: string, answers: string}
 	 */
 	public static function prompts(): array {
-		return wp_parse_args( (array) get_option( self::PROMPTS, array() ), array( 'site' => '', 'answers' => '', 'model' => '' ) );
+		// Le versioni fino alla 0.6.0 salvavano anche il modello, che ora sceglie il servizio.
+		return self::sanitize_prompts( get_option( self::PROMPTS, array() ) );
 	}
 
 	/**
@@ -97,9 +98,9 @@ final class Settings {
 	}
 
 	/**
-	 * Configurazione inviata al servizio: prompt generali, prompt dei tipi confermati e modello scelto.
+	 * Configurazione inviata al servizio: prompt generali e prompt dei tipi confermati.
 	 *
-	 * @return array{prompts: array<string, string>, content_types: array<int, array<string, string>>, model?: string}
+	 * @return array{prompts: array<string, string>, content_types: array<int, array<string, string>>}
 	 */
 	public static function remote_config(): array {
 		$types = array();
@@ -111,12 +112,10 @@ final class Settings {
 				'prompt' => $row['prompt'],
 			);
 		}
-		$prompts = self::prompts();
-		$config  = array(
-			'prompts'       => array( 'site' => $prompts['site'], 'answers' => $prompts['answers'] ),
+		return array(
+			'prompts'       => self::prompts(),
 			'content_types' => $types,
 		);
-		return $config + array_filter( array( 'model' => $prompts['model'] ) );
 	}
 
 	/**
@@ -268,18 +267,16 @@ final class Settings {
 	}
 
 	/**
-	 * Sanifica i prompt e il modello.
+	 * Sanifica i prompt.
 	 *
 	 * @param mixed $input Valore inviato dal form.
-	 * @return array{site: string, answers: string, model: string}
+	 * @return array{site: string, answers: string}
 	 */
 	public static function sanitize_prompts( $input ): array {
 		$input = is_array( $input ) ? $input : array();
 		return array(
 			'site'    => sanitize_textarea_field( $input['site'] ?? '' ),
 			'answers' => sanitize_textarea_field( $input['answers'] ?? '' ),
-			// Se il modello non esiste più, risponde quello predefinito del servizio.
-			'model'   => sanitize_key( $input['model'] ?? '' ),
 		);
 	}
 

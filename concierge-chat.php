@@ -3,7 +3,7 @@
  * Plugin Name:       Concierge Chat
  * Update URI:        https://github.com/jef-srl/concierge-chat-wp-plugin
  * Description:       Lets a chatbot answer your visitors using the WordPress content you choose.
- * Version:           0.6.0
+ * Version:           0.6.1
  * Requires at least: 6.2
  * Requires PHP:      8.0
  * Author:            JEF
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CONCIERGE_CHAT_VERSION', '0.6.0' );
+define( 'CONCIERGE_CHAT_VERSION', '0.6.1' );
 define( 'CONCIERGE_CHAT_FILE', __FILE__ );
 
 // Autoload senza Composer: lo zip per lo store non ha dipendenze.

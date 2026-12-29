@@ -276,98 +276,98 @@ msgstr "Come deve rispondere"
 msgid "Describe tone, length and what to do when the answer is not in the content."
 msgstr "Indica tono, lunghezza e cosa fare quando la risposta non è nei contenuti."
 
-#: src/Admin/SettingsPage.php:495
+#: src/Admin/SettingsPage.php:465
 msgid "The license key is defined in wp-config.php and overrides the one saved here."
 msgstr "Il codice di licenza è definito in wp-config.php e prevale su quello salvato qui."
 
-#: src/Admin/SettingsPage.php:499
+#: src/Admin/SettingsPage.php:469
 msgid "License key"
 msgstr "Codice di licenza"
 
-#: src/Admin/SettingsPage.php:502
+#: src/Admin/SettingsPage.php:472
 msgid "Leave empty to keep the saved key."
 msgstr "Lascia vuoto per conservare il codice salvato."
 
-#: src/Admin/SettingsPage.php:503
+#: src/Admin/SettingsPage.php:473
 msgid "Remove the saved key"
 msgstr "Rimuovi il codice salvato"
 
-#: src/Admin/SettingsPage.php:505
+#: src/Admin/SettingsPage.php:475
 msgid "Shortcode"
 msgstr "Shortcode"
 
-#: src/Admin/SettingsPage.php:506
+#: src/Admin/SettingsPage.php:476
 msgid "Add it to your pages, or to the theme with do_shortcode(), where you want the chat to appear."
 msgstr "Inseriscilo nelle pagine, o nel tema con do_shortcode(), dove vuoi far comparire la chat."
 
-#: src/Admin/SettingsPage.php:520
+#: src/Admin/SettingsPage.php:490
 msgid "Active"
 msgstr "Attiva"
 
-#: src/Admin/SettingsPage.php:521
+#: src/Admin/SettingsPage.php:491
 msgid "Expired"
 msgstr "Scaduta"
 
-#: src/Admin/SettingsPage.php:522
+#: src/Admin/SettingsPage.php:492
 msgid "Suspended"
 msgstr "Sospesa"
 
-#: src/Admin/SettingsPage.php:529
+#: src/Admin/SettingsPage.php:499
 msgid "License"
 msgstr "Licenza"
 
-#: src/Admin/SettingsPage.php:530
+#: src/Admin/SettingsPage.php:500
 msgid "Plan"
 msgstr "Piano"
 
-#: src/Admin/SettingsPage.php:531
+#: src/Admin/SettingsPage.php:501
 msgid "Expires"
 msgstr "Scadenza"
 
-#: src/Admin/SettingsPage.php:532
+#: src/Admin/SettingsPage.php:502
 msgid "Knowledge size"
 msgstr "Peso della knowledge"
 
-#: src/Admin/SettingsPage.php:533
+#: src/Admin/SettingsPage.php:503
 msgid "Items in the knowledge"
 msgstr "Contenuti nella knowledge"
 
-#: src/Admin/SettingsPage.php:534
+#: src/Admin/SettingsPage.php:504
 msgid "Analyses this month"
 msgstr "Analisi nel mese"
 
-#: src/Admin/SettingsPage.php:535
+#: src/Admin/SettingsPage.php:505
 msgid "Initial bonus"
 msgstr "Bonus iniziale"
 
 #. translators: %s: number of analyses.
-#: src/Admin/SettingsPage.php:537
+#: src/Admin/SettingsPage.php:507
 #, php-format
 msgid "%s analysis available"
 msgid_plural "%s analyses available"
 msgstr[0] "%s analisi disponibile"
 msgstr[1] "%s analisi disponibili"
 
-#: src/Admin/SettingsPage.php:540
+#: src/Admin/SettingsPage.php:510
 msgid "Questions this month"
 msgstr "Interrogazioni nel mese"
 
-#: src/Admin/SettingsPage.php:548
+#: src/Admin/SettingsPage.php:518
 msgid "Refresh"
 msgstr "Aggiorna"
 
-#: src/Admin/SettingsPage.php:602
+#: src/Admin/SettingsPage.php:572
 msgid "None found."
 msgstr "Nessuno trovato."
 
 #. translators: 1: items, 2: tokens, 3: size.
-#: src/Admin/SettingsPage.php:641
+#: src/Admin/SettingsPage.php:611
 #, php-format
 msgid "%1$s items, %2$s tokens, %3$s"
 msgstr "%1$s contenuti, %2$s token, %3$s"
 
 #. translators: 1: amount used, 2: plan limit.
-#: src/Admin/SettingsPage.php:670
+#: src/Admin/SettingsPage.php:640
 #, php-format
 msgid "%1$s of %2$s"
 msgstr "%1$s di %2$s"
@@ -466,85 +466,65 @@ msgstr "Concierge Chat: licenza non attiva. Questo avviso è visibile solo agli 
 msgid "Appearance"
 msgstr "Aspetto"
 
-#: src/Admin/SettingsPage.php:440
+#: src/Admin/SettingsPage.php:410
 msgid "Where to show the chat"
 msgstr "Dove mostrare la chat"
 
 #. translators: %s: shortcode.
-#: src/Admin/SettingsPage.php:444
+#: src/Admin/SettingsPage.php:414
 #, php-format
 msgid "Only where you add the shortcode %s"
 msgstr "Solo dove inserisci lo shortcode %s"
 
-#: src/Admin/SettingsPage.php:445
+#: src/Admin/SettingsPage.php:415
 msgid "Floating button on every page of the site"
 msgstr "Pulsante flottante su tutte le pagine del sito"
 
-#: src/Admin/SettingsPage.php:448
+#: src/Admin/SettingsPage.php:418
 msgid "Pages with the shortcode show only that chat, without the floating button."
 msgstr "Le pagine con lo shortcode mostrano solo quella chat, senza il pulsante flottante."
 
-#: src/Admin/SettingsPage.php:450
+#: src/Admin/SettingsPage.php:420
 msgid "Button position"
 msgstr "Posizione del pulsante"
 
-#: src/Admin/SettingsPage.php:450
+#: src/Admin/SettingsPage.php:420
 msgid "Bottom right"
 msgstr "In basso a destra"
 
-#: src/Admin/SettingsPage.php:450
+#: src/Admin/SettingsPage.php:420
 msgid "Bottom left"
 msgstr "In basso a sinistra"
 
-#: src/Admin/SettingsPage.php:453
+#: src/Admin/SettingsPage.php:423
 msgid "Title"
 msgstr "Titolo"
 
-#: src/Admin/SettingsPage.php:456
-#: src/Admin/SettingsPage.php:463
+#: src/Admin/SettingsPage.php:426
+#: src/Admin/SettingsPage.php:433
 msgid "Leave empty to use the default text, in the language of the page."
 msgstr "Lascia vuoto per usare il testo predefinito, nella lingua della pagina."
 
-#: src/Admin/SettingsPage.php:460
+#: src/Admin/SettingsPage.php:430
 msgid "Welcome message"
 msgstr "Messaggio di benvenuto"
 
-#: src/Admin/SettingsPage.php:467
+#: src/Admin/SettingsPage.php:437
 msgid "Main color"
 msgstr "Colore principale"
 
-#: src/Admin/SettingsPage.php:470
+#: src/Admin/SettingsPage.php:440
 msgid "Choose a dark color: the text on it is white."
 msgstr "Scegli un colore scuro: il testo che ci sta sopra è bianco."
-
-#. translators: %s: AI model name.
-#: src/Admin/SettingsPage.php:408
-#, php-format
-msgid "%s (data may be processed outside the European Union)"
-msgstr "%s (i dati possono essere elaborati fuori dall'Unione europea)"
-
-#. translators: %s: AI model name.
-#: src/Admin/SettingsPage.php:411
-#, php-format
-msgid "Default: %s"
-msgstr "Predefinito: %s"
-
-#: src/Admin/SettingsPage.php:419
-msgid "AI model"
-msgstr "Modello di IA"
-
-#: src/Admin/SettingsPage.php:423
-msgid "It writes the answers. You can change it at any time: the content does not need to be sent again."
-msgstr "Scrive le risposte. Puoi cambiarlo quando vuoi: non serve inviare di nuovo i contenuti."
 
 #: src/Admin/SettingsPage.php:92
 msgid "Try it"
 msgstr "Prova"
 
-#: src/Admin/SettingsPage.php:480
+#: src/Admin/SettingsPage.php:450
 msgid "Ask a question as a visitor would. The chat uses the saved settings and the content already sent. Questions count towards the monthly limit of your plan."
 msgstr "Fai una domanda come farebbe un visitatore. La chat usa le impostazioni salvate e i contenuti già inviati. Le domande contano nel limite mensile del piano."
 
-#: src/Admin/SettingsPage.php:485
+#: src/Admin/SettingsPage.php:455
 msgid "Reset the conversation"
 msgstr "Azzera la conversazione"

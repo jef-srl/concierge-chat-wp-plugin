@@ -71,15 +71,6 @@ final class Account {
 	}
 
 	/**
-	 * Modelli tra cui scegliere chi risponde, a partire da quello predefinito del servizio.
-	 *
-	 * @return array<int, array{id: string, name: string, eu_only: bool}>
-	 */
-	public function models(): array {
-		return $this->fresh()['data']['models'] ?? array();
-	}
-
-	/**
 	 * Dati pubblici per caricare la chat, null se la licenza non è attiva.
 	 *
 	 * @return array{public_key: string, script_url: string}|null

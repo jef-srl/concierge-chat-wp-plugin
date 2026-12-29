@@ -127,7 +127,6 @@ describe("contratto", () => {
       "/v1/config": {
         prompts: { site: "Colori per la casa", answers: "Sii breve" },
         content_types: [{ name: "product", label: "Prodotto", prompt: "Pitture" }],
-        model: "gpt-oss",
       },
       "/v1/widget-config": {
         title: "Chiedi a noi",

@@ -18,13 +18,6 @@ export type Env = { Variables: { license: License } };
 /** Indirizzo dei file della chat, senza barra finale: il server locale del widget, se non è indicato. */
 const WIDGET_URL = process.env.WIDGET_URL ?? "http://localhost:8788";
 
-/** Modelli tra cui scegliere. Il primo è quello predefinito. */
-const MODELS = [
-  { id: "gpt-oss", name: "gpt-oss-120b", eu_only: true },
-  { id: "claude", name: "Claude Haiku 5.5", eu_only: true },
-  { id: "gpt-luna", name: "GPT-6 Luna", eu_only: false },
-];
-
 /** Legge il JSON senza lanciare: un corpo non valido diventa un errore 422. */
 export async function body(c: Context): Promise<unknown> {
   return c.req.json().catch(() => null);
@@ -116,7 +109,6 @@ export function pluginApi(store: Store) {
         chat_queries: { used: license.queries, limit: license.limits.queries },
       },
       features: license.features,
-      models: MODELS,
       // Provvisorio e fuori dal contratto: serve allo shortcode della demo.
       widget: {
         public_key: license.publicKey,

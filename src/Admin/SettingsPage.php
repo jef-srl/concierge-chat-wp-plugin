@@ -389,39 +389,9 @@ final class SettingsPage {
 		echo '<table class="form-table" role="presentation">';
 		self::prompt_row( 'site', __( 'What the site is about', 'concierge-chat' ), __( 'Explain who you are, what you offer and who the site is for.', 'concierge-chat' ), $prompts['site'] );
 		self::prompt_row( 'answers', __( 'How it should answer', 'concierge-chat' ), __( 'Describe tone, length and what to do when the answer is not in the content.', 'concierge-chat' ), $prompts['answers'] );
-		$this->model_row( $prompts['model'] );
 		echo '</table>';
 		submit_button();
 		echo '</form>';
-	}
-
-	/**
-	 * Scelta del modello che risponde, se il servizio ne offre più di uno.
-	 *
-	 * @param string $chosen Modello salvato, vuoto per quello predefinito.
-	 */
-	private function model_row( string $chosen ): void {
-		$name    = Settings::PROMPTS . '[model]';
-		$options = array();
-		foreach ( $this->account->models() as $index => $model ) {
-			/* translators: %s: AI model name. */
-			$label = $model['eu_only'] ? '%s' : __( '%s (data may be processed outside the European Union)', 'concierge-chat' );
-			$label = sprintf( $label, $model['name'] );
-			/* translators: %s: AI model name. */
-			$options[ 0 === $index ? '' : $model['id'] ] = 0 === $index ? sprintf( __( 'Default: %s', 'concierge-chat' ), $label ) : $label;
-		}
-		if ( count( $options ) < 2 ) {
-			// Senza scelta, per esempio con il servizio irraggiungibile, resta quella salvata.
-			printf( '<input type="hidden" name="%s" value="%s">', esc_attr( $name ), esc_attr( $chosen ) );
-			return;
-		}
-		self::radio_row(
-			__( 'AI model', 'concierge-chat' ),
-			$name,
-			$options,
-			isset( $options[ $chosen ] ) ? $chosen : '',
-			__( 'It writes the answers. You can change it at any time: the content does not need to be sent again.', 'concierge-chat' )
-		);
 	}
 
 	/** Scheda Aspetto. */

@@ -23,7 +23,7 @@ La prima chiamata lega la licenza al sito indicato in `X-Concierge-Site`. Un alt
 
 ## Cosa è finto
 
-- La risposta della chat riporta un estratto dei documenti che contengono le parole della domanda, e ignora i prompt e il modello scelto.
+- La risposta della chat riporta un estratto dei documenti che contengono le parole della domanda, e ignora i prompt.
 - Domande e argomenti frequenti raggruppano solo le domande scritte allo stesso modo.
 - L'indicizzazione è immediata, anche se la risposta è `202`.
 - I token sono stimati a quattro caratteri l'uno.

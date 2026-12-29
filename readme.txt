@@ -4,7 +4,7 @@ Tags: chatbot, ai, chat, knowledge base
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.3.1
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,6 +29,9 @@ The plugin also asks GitHub whether a new version is available. It sends no site
 Terms of service and privacy policy: to be added before publication.
 
 == Changelog ==
+
+= 0.4.0 =
+* Choose the AI model that writes the answers, in the Answers tab, when the service offers more than one. The panel tells you when a model may process data outside the European Union.
 
 = 0.3.1 =
 * On sites with WPML or Polylang, counts, tests, field examples and content always use the main language, whatever language is selected in the dashboard.
